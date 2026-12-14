@@ -1,0 +1,11 @@
+{
+  "name": "nice2bike",
+  "private": true,
+  "description": "Tests for the nice2bike PWA. The app itself has no build step.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

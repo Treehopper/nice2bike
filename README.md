@@ -1,0 +1,95 @@
+# nice2bike – Wetter-Radar fürs Radfahren und Wandern
+
+Weather app for cycling and hiking. For each hour it shows a radar chart of your own weather thresholds instead of a plain forecast: every axis runs from **extreme** (centre) via the **threshold** (dashed inner circle) to **perfect** (outer edge). Perfect weather gives a full green circle. The app speaks German and English.
+
+## Use it
+
+Planned address: <https://www.hohenegger.eu/nice2bike/> (not deployed yet).
+
+- **Radar** (tab; the title shows Heute, Morgen or the weekday): radar for the selected hour, official DWD warnings, hour selector (past hours are hidden; the running step stays), list of violated thresholds, season note. After the last hour of the day it switches to tomorrow.
+  - **Mitnehmen:** per-profile list of things to take (gloves ≤ 5 °C, scarf ≤ 3 °C, hat ≤ 3 °C felt temperature, rain jacket; for hiking umbrella, hat, gloves, sun cream). An item shows up as soon as its criterion reaches the item's trigger value in the selected hour or within the look-ahead ("ab 17 Uhr"). Edit the list on *Schwellen*: name, criterion and trigger value; the criterion's threshold is shown for comparison. It counts even if the criterion is switched off on the radar. Each item can have an exclusion ("nicht bei"): the umbrella is not recommended with gusts from 45 km/h, the rain jacket (from 1 mm/h) not from 18 °C air temperature, and shows up crossed out with the gust speed instead.
+  - **Change arrows:** if an axis crosses its threshold within the next hours (default 3, set per profile, 0 = off), an arrow runs from the current point to the value of that hour: inward and red = gets worse, outward and green = recovers. The label and the list below name the hour.
+- **Woche:** grid of the next 7 days × the profile's hours. Colour = worst axis of that hour, number = violated thresholds. Per day: temperature range, precipitation and the longest stretch without violations ("ok 10–16 Uhr"). Tap a cell to open that day and hour in the *Radar* tab ("‹ zurück zu heute" or tapping the Radar tab returns to today). Air quality only covers about 5 days.
+- **Profile:** activity profiles (templates *Fahrrad (Alltag)* and *Wandern*), new profile from scratch or from a template, backup as a code or a file, install help, colour palette for the scale (Standard, Rot-Grün-sicher for protanopia/deuteranopia, Blau-Gelb-sicher for tritanopia), language.
+- **Schwellen:** location, season (auto or by hand), hour range (default 06–20 every 2 hours, adjustable), look-ahead for change arrows, all criteria with on/off switch.
+- **Kriterium:** extreme / threshold / perfect, upper or lower limit or window (min–max), months, exception for paused criteria. For wind also direction rules (all directions, relative to direction of travel with outward/return trip, or a fixed compass direction) and the sector in a compass control.
+- **Standort:** current location (GPS) or a saved place per profile: search by name, or save the current GPS position under a name.
+
+### Install as an app
+
+The page is a PWA. The *Profile* tab shows how to add it to the home screen. Installed, it opens without browser controls and shows the last loaded forecast when offline.
+
+All settings are stored only in the browser (`localStorage`). On the iPhone the installed app has its own storage, separate from Safari, and deleting the icon deletes it. To move settings to the app or another device, use the *Profile* tab:
+
+- **Datei sichern / Datei laden:** a JSON file (`nice2bike-YYYY-MM-DD.json`, saved to Downloads). Works everywhere, also over plain HTTP on the home network, where the clipboard is not available.
+- **Code kopieren / Code einfügen:** the same settings as text through the clipboard.
+
+If the installed app on the iPhone still opens with Safari's bar: delete the icon, type the bare address (ending in `/nice2bike/`, nothing after it) into Safari, load it and add it again.
+
+### Language
+
+German or English, chosen on the *Profile* tab (*Automatisch* follows the browser language: German if it prefers German, otherwise English). Templates, gear and place search use the chosen language; names of existing profiles and items stay as they are. DWD warnings come in both languages from Bright Sky.
+
+## How it works
+
+- Everything runs in the browser: one static `index.html` with no build step, no backend and no API key.
+- Texts: German is written inline in the code as `tx("…")`; the `EN` object maps each German text to English.
+- `manifest.webmanifest`, `sw.js` and `icons/` make it installable. The service worker loads everything from the network first and falls back to the last saved copy when offline.
+- Times are requested in UTC (`timeformat=unixtime`) and shown in the device's local time.
+- GPS positions are rounded to two decimals (about 1 km). That is enough for the weather models and lets the offline copy match again.
+
+### Data sources
+
+| Data | Source |
+|---|---|
+| Hourly forecast (7 days): wind, gusts, wind direction, precipitation, rain, snowfall, weather code, felt temperature, temperature, dew point, humidity, visibility, UV index, soil temperature | Open-Meteo `/v1/forecast` |
+| Air quality (US AQI) | Open-Meteo air quality API |
+| Place search | Open-Meteo geocoding API |
+| Official warnings (Germany only) | Deutscher Wetterdienst via [Bright Sky](https://brightsky.dev/) `/alerts` |
+
+All of them send permissive CORS headers, so the page can call them directly from GitHub Pages.
+
+### Derived values
+
+- **Precipitation type** is shown on the radar only when it reports more than rain (snow, sleet, freezing rain, hail), violates its threshold or crosses it within the look-ahead. Otherwise the rain axis is enough. It is ranked: none < drizzle < rain < snow < sleet < freezing rain < hail (from the WMO weather code plus rain and snowfall amounts).
+- **Ice risk (Glätte %)** is an **estimate**, not a measurement: risk = cold ground × wetness. Cold ground starts at 1 °C soil temperature and is full at −2 °C. Wetness comes from rain in the last 3 hours, fresh snow, a wet road from the last 12 hours, or hoarfrost (air close to dew point with frozen ground). Freezing rain or drizzle counts as 100 %.
+- **Headwind:** wind counts only inside the sector around the direction of travel. With *Nur Gegenwind-Anteil zählen*, it counts as speed × cos(angle). Outside the trip times the full wind speed counts.
+
+## Tests
+
+End-to-end tests with [Playwright](https://playwright.dev/) in `e2e/`. All weather APIs are mocked with fixed data (`e2e/mock.js`) and the clock is set to Tuesday 15 December 2026, 11:20 in Berlin, so the tests don't need the network. They run in Chrome (Pixel 7) and WebKit (iPhone 15).
+
+```sh
+npm install
+npx playwright install webkit   # once
+npm test
+```
+
+## TODO
+
+- **Ice risk model:** compare the estimate with observations (DWD road weather stations, own experience) and tune the thresholds. Possibly add road surface temperature, if a free source exists.
+- **Map:** picking a location on a map is not built. Search and GPS only.
+- **Profile status badges** in the profile list (e.g. "ab 12 Uhr"): left out for now.
+- **Rating option** "Harte Grenze / Nur Hinweis": hidden until it has a new meaning.
+- **Tailwind as a bonus** (wind screen in the design): left out. With perfect = 0 km/h the axis is already fully green without wind, so the option would have no effect.
+- **"+ Kriterium hinzufügen":** every profile contains all criteria, switched on or off, so the button is left out.
+- **Templates:** only Fahrrad and Wandern. Rennrad, Laufen, Segeln, Skitour could follow.
+- **Forecast along a route** (see the design README).
+
+## Deploy
+
+GitHub Pages: push this repository, then **Settings → Pages → Deploy from a branch → `main` / root**. The app needs only `index.html`, `manifest.webmanifest`, `sw.js` and `icons/`; the test files are ignored by the browser.
+
+## Data and attribution
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The underlying forecast models include the Deutscher Wetterdienst (DWD). Open-Meteo's free API is for **non-commercial use** only.
+
+Warnings: Deutscher Wetterdienst, via Bright Sky.
+
+## License
+
+Code: [MIT](LICENSE). The weather data keeps its own licence (see above).
+
+## Disclaimer
+
+This is an estimate from forecast data, not an observation. Check the conditions yourself, especially ice on bridges and in shady spots.

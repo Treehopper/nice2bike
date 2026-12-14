@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180x180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="nice2bike">
+<meta name="theme-color" content="#F4F5F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111416" media="(prefers-color-scheme: dark)">
+<title>nice2bike – Wetter-Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: knapp, praktisch, für Leute, die bei jedem Wetter rausgehen
+   IDEA: ein Radar pro Stunde – jede Achse eine eigene Schwelle, perfekt ist ein voller grüner Kreis
+   COLOUR/TYPE: helles Grau, Ampel von Dunkelrot bis #34C759; Space Grotesk + Inter
+   LAYOUT: Handy zuerst (390 px), Navigation unten */
+:root{color-scheme:light dark;
+--bg:light-dark(#F4F5F2,#111416);--card:light-dark(#FFFFFF,#1B1F23);--ink:light-dark(#15191E,#E9ECEF);
+--mute:light-dark(#5A626C,#9AA3AD);--line:light-dark(#E3E5E0,#2C3238);--line2:light-dark(#DDE0DA,#333A41);
+--sep:light-dark(#EEF0EC,#262B30);--seg:light-dark(#E6E8E3,#262B30);--seg-ink:light-dark(#3A424C,#B8C0C8);
+--accent:light-dark(#2B5BD7,#7FA2FF);--grid:light-dark(#DADDD6,#3A4148);--thr:light-dark(#47505B,#A6AFB8);
+--ok:light-dark(#2F6B12,#7BD35A);--bad:light-dark(#B42318,#FF7B6E);--on:light-dark(#2F7D1E,#3FA52A);--off:light-dark(#C9CDC5,#4A5158);
+--chipoff:light-dark(#EEF0EC,#262B30);--field:light-dark(#C9CDC5,#4A5158);
+--info-bg:light-dark(#E9EEF9,#1D2740);--info-ink:light-dark(#1E3A7A,#A9C1FF);
+--btn:light-dark(#15191E,#E9ECEF);--btn-ink:light-dark(#FFFFFF,#111416);
+--mon-on:light-dark(#E3F2D3,#24361B);--mon-ink:light-dark(#2F6B12,#9BDC7A);--sel:light-dark(#F1F5FF,#1D2740)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Farbpaletten für die Skala schlecht→gut: Standard Rot–Grün, rg = Rot-Grün-Sehen (Braun–Blau), by = Blau-Gelb-Sehen (Rot–Türkis) */
+:root{--g0:#791F1F;--g1:#E24B4A;--g2:#EF9F27;--g3:#A3E05C;--g4:#34C759}
+:root[data-pal=rg]{--g0:#67340A;--g1:#D9711C;--g2:#F2B544;--g3:#7FB3E0;--g4:#2C6FD1;--ok:light-dark(#1F5FB8,#8DB8FF);--bad:light-dark(#A04A00,#FFA552)}
+:root[data-pal=by]{--g0:#6E0A2A;--g1:#D93A5A;--g2:#F29AAE;--g3:#6FCFCB;--g4:#0E9A93;--ok:light-dark(#0B7570,#5FD6CF);--bad:light-dark(#B0183D,#FF7E9C)}
+*{box-sizing:border-box;min-width:0}
+html{background-color:var(--bg);overscroll-behavior:none}
+body{margin:0;min-height:100dvh;background-color:var(--bg);overscroll-behavior:none;color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;font-weight:600;margin:0;line-height:1.15}
+#app{max-width:480px;margin:0 auto;padding:max(24px,calc(env(safe-area-inset-top) + 12px)) 20px calc(96px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<style>
+/* ---- Bausteine ---- */
+.back{font-size:14px;color:var(--accent);display:inline-flex;align-items:center;min-height:44px}
+.sub{margin:4px 0 14px;font-size:13px;color:var(--mute);line-height:1.45}
+.lbl{font-size:12px;font-weight:600;color:var(--mute);margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card+.card,.gap{margin-top:12px}
+.ct{font-size:14px;font-weight:600}
+.cd{font-size:12px;color:var(--mute);margin-top:2px;line-height:1.45}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--seg);border-radius:12px;padding:4px}
+.seg button{height:40px;border:0;border-radius:9px;background:transparent;font-size:12px;color:var(--seg-ink);cursor:pointer;padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--card);font-weight:600;color:var(--ink)}
+.tg{flex:none;width:46px;height:28px;border-radius:14px;border:0;padding:0;position:relative;background:var(--off);cursor:pointer}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.tg[aria-pressed=true]{background:var(--on)}.tg[aria-pressed=true]::after{left:21px}
+.btn{display:block;width:100%;height:52px;border-radius:12px;border:0;background:var(--btn);color:var(--btn-ink);font-size:15px;font-weight:600;cursor:pointer;margin-top:20px}
+.btn2{height:48px;border-radius:12px;border:1px solid var(--field);background:var(--card);font-size:15px;font-weight:500;cursor:pointer}
+.btn2.dark{background:var(--btn);color:var(--btn-ink);border-color:var(--btn)}
+.dash{display:block;width:100%;height:48px;border-radius:12px;border:1px dashed #9AA0A6;background:transparent;font-size:14px;font-weight:500;cursor:pointer;margin-top:10px}
+.link{border:0;background:none;padding:0;color:var(--accent);font-size:13px;font-weight:500;cursor:pointer;min-height:32px}
+.danger{color:var(--bad)}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13px;line-height:1.4;cursor:pointer}
+.opt input{margin-top:2px;accent-color:var(--ink);width:16px;height:16px;flex:none}
+.opt b,.row b{font-weight:600}.opt small,.row small{display:block;color:var(--mute);font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;font-size:13px;line-height:1.4}
+.row+.row{border-top:1px solid var(--sep)}
+.info{display:flex;gap:10px;align-items:flex-start;background:var(--info-bg);color:var(--info-ink);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.45;margin-top:12px}
+.info svg{flex:none;margin-top:1px}
+.field{display:block;width:100%;margin-top:4px;height:44px;border-radius:10px;border:1px solid var(--field);background:var(--card);padding:0 10px}
+.field.strong{border:1.5px solid var(--ink);font-weight:600}
+.status{font-size:12px;color:var(--mute);margin:16px 0 0;line-height:1.5}
+.err{font-size:13px;color:var(--bad);margin:10px 0 0}
+.icon-box{width:44px;height:44px;border-radius:12px;background:var(--sep);display:flex;align-items:center;justify-content:center;flex:none}
+
+/* ---- Navigation ---- */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line2);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav.tabs .in{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:64px}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;color:var(--mute)}
+nav.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs a[aria-current=page]{color:var(--accent);font-weight:600}
+</style>
+
+<style>
+/* ---- Heute ---- */
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
+/* Datum und Ort bleiben je am Stück; wird es eng, rutscht der Ort in die nächste Zeile */
+.where{display:inline-flex;flex-wrap:wrap;align-items:center;column-gap:4px;font-size:13px;color:var(--mute);min-height:24px;max-width:100%}
+.where>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;max-width:100%}
+.where svg{flex:none}
+.where b{color:var(--accent);font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.chip{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:22px;background:var(--card);border:1px solid var(--line2);font-size:14px;font-weight:500;flex:none}
+.radar{position:relative;margin:8px -20px 0}
+.radar .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:14px;text-align:center;padding:0 40px}
+.rl{position:absolute;width:76px;text-align:center;line-height:1.25;transform:translate(-50%,-50%);font-size:12px}
+.rl b{display:block;font-weight:600}
+.gear{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.gear .gt{font-size:12px;font-weight:600;color:var(--mute);margin-right:2px}
+.gear .gi{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--info-bg);color:var(--info-ink)}
+.gear small{font-weight:500;opacity:.8}
+.gear .gi.no{background:transparent;border:1px dashed var(--field);color:var(--mute);font-weight:500}
+.grow{padding:10px 0;border-top:1px solid var(--sep)}
+.grow:first-of-type{border-top:0}
+.grow>div{display:flex;gap:6px;align-items:center}.grow>div+div{margin-top:6px}
+.grow input,.grow select{height:38px;border-radius:8px;border:1px solid var(--field);background:var(--card);padding:0 8px;flex:1}
+.grow input.gv{flex:0 0 4.5em;text-align:center}
+.grow .gc{font-size:13px;color:var(--mute);flex:none}
+.grow button{border:0;background:none;color:var(--mute);font-size:22px;width:36px;height:38px;cursor:pointer;padding:0;flex:none}
+.grow small{display:block;font-size:11px;color:var(--mute);margin-top:6px}
+.rl small{display:block;font-size:11px;font-weight:600;white-space:nowrap}
+.legend{display:flex;gap:14px;justify-content:center;font-size:11px;color:var(--mute);flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:5px}
+.warn{margin-top:12px;border-radius:14px;padding:12px 14px;border:1px solid}
+.warn .wt{display:flex;align-items:center;gap:8px}
+.warn .wt span{font-size:14px;font-weight:600;flex:1}
+.warn .lv{font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;flex:none}
+.warn p{font-size:13px;margin:6px 0 0;line-height:1.45}
+.warn .wf{display:flex;justify-content:space-between;gap:10px;font-size:12px;margin-top:8px;align-items:center}
+.warn .wf button{border:0;background:none;padding:0;font-size:12px;font-weight:600;color:inherit;cursor:pointer;min-height:24px}
+.warn .more{border-top:1px solid currentColor;margin-top:10px;padding-top:8px;opacity:.95}
+.warn.none{background:var(--card);border-color:var(--line);color:var(--mute);font-size:13px;display:flex;justify-content:space-between;gap:10px}
+.slots{display:grid;gap:6px;margin-top:8px}
+.wrow{margin-top:14px;padding-top:12px;border-top:1px solid var(--sep)}
+.wh{display:flex;gap:10px;align-items:baseline;font-size:12px;color:var(--mute);margin-bottom:7px}
+.wh b{font-size:14px;color:var(--ink);font-weight:600;min-width:4.6em}.wh span:last-child{margin-left:auto;white-space:nowrap}
+.wcells{display:grid;gap:3px}
+.wtop{margin-top:14px;font-size:11px;color:var(--mute);text-align:center}
+.wc{height:34px;border:0;border-radius:6px;padding:0;color:#fff;font-size:13px;font-weight:700;cursor:pointer;text-shadow:0 1px 1px rgba(0,0,0,.35)}
+.wc.past{opacity:.3;cursor:default}.wc.none{display:block;background:var(--grid);opacity:.4}
+.slots.scroll{grid-auto-flow:column;grid-auto-columns:52px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.slot{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 0;min-height:64px;border-radius:12px;cursor:pointer;background:transparent;border:1px solid var(--line2)}
+.slot[aria-pressed=true]{background:var(--card);border:1.5px solid var(--ink)}
+.slot .h{font-size:13px;font-weight:600}
+.slot i{width:28px;height:5px;border-radius:3px}
+.slot small{font-size:11px;font-weight:600}
+.iss{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--sep);font-size:13px}
+.iss span:first-child{display:flex;align-items:center;gap:8px}
+.iss i{width:8px;height:8px;border-radius:50%;flex:none}
+.iss span:last-child{color:var(--mute);text-align:right}
+</style>
+
+<style>
+/* ---- Profile, Schwellen, Kriterium, Standort ---- */
+.pcard{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:left;cursor:pointer;margin-top:10px}
+.pcard[aria-current=true]{border:1.5px solid var(--ink)}
+.pcard .t{display:block;font-size:15px;font-weight:600}.pcard .s{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.loccard{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:44px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.loccard .t{display:block;font-size:15px;font-weight:600}.loccard .s{display:block;font-size:12px;color:var(--mute)}
+.crit{position:relative;display:block;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-top:10px}
+.crit.dim{opacity:.62}
+.crit a::after{content:"";position:absolute;inset:0;border-radius:14px}
+.crit .tg{position:relative;z-index:1}
+.crit .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.crit .t{display:block;font-size:15px;font-weight:600}.crit .s{display:block;font-size:12px;margin-top:2px}
+.gbar{position:relative;height:8px;border-radius:4px;margin-top:12px;background:linear-gradient(90deg,var(--g0) 0%,var(--g1) 45%,var(--g2) 60%,var(--g3) 78%,var(--g4) 100%)}
+.gbar::after{content:"";position:absolute;left:60%;top:-4px;width:2px;height:16px;background:var(--ink);border-radius:1px}
+.gbar.win{background:linear-gradient(90deg,var(--g0) 0%,var(--g2) 20%,var(--g4) 50%,var(--g2) 80%,var(--g0) 100%)}
+.gbar.win::after{left:20%}.gbar.win::before{content:"";position:absolute;left:80%;top:-4px;width:2px;height:16px;background:var(--ink);border-radius:1px}
+.ends{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--mute);margin-top:6px}
+.ends b{color:var(--ink);font-weight:600}
+.chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.chips span{font-size:11px;padding:4px 8px;border-radius:6px;background:var(--chipoff);color:var(--mute)}
+.chips span.on{background:var(--ink);color:var(--card);font-weight:600}
+.chips span.now{outline:1.5px solid var(--accent);outline-offset:1px}
+.hours{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.hours select{height:40px;border-radius:10px;border:1px solid var(--field);background:var(--card);padding:0 8px}
+.scale{position:relative;height:12px;border-radius:6px;margin:30px 4px 0;background:linear-gradient(90deg,var(--g0) 0%,var(--g1) 45%,var(--g2) 60%,var(--g3) 78%,var(--g4) 100%)}
+.scale.win{background:linear-gradient(90deg,var(--g0) 0%,var(--g2) 20%,var(--g4) 50%,var(--g2) 80%,var(--g0) 100%)}
+.scale span{position:absolute;top:-4px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:2px solid #15191E}
+.scale span.big{top:-8px;width:28px;height:28px;margin-left:-14px}
+.scale em{position:absolute;top:-30px;transform:translateX(-50%);font-size:11px;font-weight:600;font-style:normal;white-space:nowrap}
+.inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:22px}
+.inputs.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+.inputs label{font-size:11px;color:var(--mute)}
+.inputs label.strong{color:var(--ink);font-weight:600}
+.sea{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.sea button{height:40px;border-radius:10px;border:1px solid var(--field);background:var(--card);color:var(--seg-ink);font-size:12px;cursor:pointer}
+.sea button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn);font-weight:600}
+.mons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:10px}
+.mons button{height:32px;border-radius:8px;border:0;background:var(--chipoff);color:var(--mute);font-size:11px;cursor:pointer}
+.mons button[aria-pressed=true]{background:var(--mon-on);color:var(--mon-ink);font-weight:600}
+.exc{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--sep);font-size:13px;line-height:1.4}
+.exc input{width:4.5em;height:36px;border-radius:8px;border:1px solid var(--field);background:var(--card);padding:0 6px;text-align:center}
+#cmp{display:block;width:260px;max-width:100%;height:auto;margin:12px auto 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.dirs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin-top:10px}
+.dirs button{height:36px;border-radius:8px;border:1px solid var(--field);background:var(--card);font-size:12px;cursor:pointer;padding:0}
+.dirs button[aria-pressed=true]{background:var(--btn);color:var(--btn-ink);border-color:var(--btn);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--ink);margin-top:8px}
+.search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:12px;background:var(--card);border:1px solid var(--field)}
+.search input{flex:1;border:0;background:none;outline:none;height:100%}
+.res{margin-top:6px}
+.res button{display:block;width:100%;text-align:left;padding:10px 14px;border:0;border-bottom:1px solid var(--sep);background:var(--card);cursor:pointer;font-size:14px}
+.res button:first-child{border-radius:12px 12px 0 0}.res button:last-child{border-radius:0 0 12px 12px;border-bottom:0}
+.res button:only-child{border-radius:12px}
+.res small{color:var(--mute);font-size:12px}
+.places{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.place{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:60px;cursor:pointer}
+.place+.place{border-top:1px solid var(--sep)}
+.place.sel{background:var(--sel)}
+.place input{width:20px;height:20px;accent-color:var(--ink);flex:none;margin:0}
+.place .t{display:block;font-size:15px;font-weight:600}.place .s{display:block;font-size:12px;color:var(--mute)}
+.place button{margin-left:auto;border:0;background:none;color:var(--mute);font-size:20px;width:36px;height:36px;cursor:pointer;flex:none}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:10px 0;font-size:13px}
+.kv+.kv{border-top:1px solid var(--sep)}.kv span:last-child{color:var(--mute);text-align:right}
+.inst{display:flex;gap:16px;align-items:flex-start}
+.inst img{width:52px;height:52px;border-radius:12px;flex:none}
+.inst ol,.inst ul{margin:8px 0 0;padding-left:1.3em;font-size:13px}.inst li{margin:3px 0}
+.share{display:inline-block;width:14px;height:17px;vertical-align:-3px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="tabs" aria-label="Hauptnavigation"><div class="in">
+  <a href="#heute" data-tab="heute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8.6 6.2-3.3 10.1H6.7L3.4 9.2z"/><path d="M12 8l4 3.5-1.8 4.5H9.5L8 11.5z" fill="currentColor" fill-opacity=".25"/></svg><span data-t="Radar">Radar</span></a>
+  <a href="#woche" data-tab="woche"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14h2M11 14h2M14.5 14h2M7.5 17h2M11 17h2" stroke-width="2.2"/></svg><span data-t="Woche">Woche</span></a>
+  <a href="#profile" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h6l3 8M9.5 9L8 6H6M12 17l4.3-10M14.6 6.6h3.6"/></svg><span data-t="Profile">Profile</span></a>
+  <a href="#schwellen" data-tab="schwellen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span data-t="Schwellen">Schwellen</span></a>
+</div></nav>
+
+<script>
+{
+// ---- Hilfsfunktionen ----
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Englische Texte; Schlüssel ist der deutsche Text im Code
+const EN={
+"Fahrrad (Alltag)":"Bike (everyday)",
+"Wandern":"Hiking",
+"Handschuhe":"Gloves",
+"Schal":"Scarf",
+"Mütze":"Hat",
+"Regenjacke":"Rain jacket",
+"Regenschirm":"Umbrella",
+"Sonnencreme":"Sunscreen",
+"nice2bike – Wetter-Radar":"nice2bike – weather radar",
+"Hauptnavigation":"Main navigation",
+"Woche":"Week",
+"Profile":"Profiles",
+"Schwellen":"Thresholds",
+"Wind":"Wind",
+"Böen":"Gusts",
+"Regenrate":"Rain rate",
+"Regen":"Rain",
+"Niederschlagsart":"Precipitation type",
+"Nieder­schlag":"Precip­itation",
+"Gefühlte Temperatur":"Felt temperature",
+"Gef. Temp.":"Felt temp.",
+"Hitze":"Heat",
+"Glätte":"Ice",
+"UV-Index":"UV index",
+"UV":"UV",
+"Sichtweite":"Visibility",
+"Sicht":"Visibility",
+"Luftqualität":"Air quality",
+"Luft":"Air",
+"Luftfeuchtigkeit":"Humidity",
+"Feuchte":"Humidity",
+"keiner":"none",
+"Niesel":"drizzle",
+"Schnee":"snow",
+"Schneeregen":"sleet",
+"gefr. Regen":"freezing rain",
+"Hagel":"hail",
+"Frühling":"Spring",
+"Sommer":"Summer",
+"Herbst":"Autumn",
+"Winter":"Winter",
+"NO":"NE",
+"O":"E",
+"SO":"SE",
+"Norden":"north",
+"Nordost":"northeast",
+"Osten":"east",
+"Südost":"southeast",
+"Süden":"south",
+"Südwest":"southwest",
+"Westen":"west",
+"Nordwest":"northwest",
+"Rot-Grün":"Red-green",
+"Blau-Gelb":"Blue-yellow",
+"Rot (schlecht) über Orange bis Grün (gut).":"Red (bad) through orange to green (good).",
+"Braun und Orange bis Blau. Für Protanopie und Deuteranopie, die häufigsten Formen.":"Brown and orange to blue. For protanopia and deuteranopia, the most common types.",
+"Weinrot und Rosa bis Türkis. Für Tritanopie.":"Maroon and pink to teal. For tritanopia.",
+"Flach":"Flat",
+"Wie im Entwurf: Farbe und leichte Abdunklung zur Mitte, kein Schatten.":"As in the design: colour with slight darkening towards the centre, no shadow.",
+"Sanft":"Soft",
+"Leichter Schatten und ein weiches Glanzlicht oben links.":"Light shadow and a soft highlight at the top left.",
+"Plastisch":"Raised",
+"Deutlicher Schatten, dunkler Rand und kräftigeres Glanzlicht: die Fläche liegt wie ein Kissen auf.":"Clear shadow, dark rim and a stronger highlight: the shape sits like a cushion.",
+"Gel":"Gel",
+"Angehoben mit tiefem Schatten, satteren Farben, breitem Rand und Glanzstreifen wie bei einem Gel-Knopf.":"Lifted with a deep shadow, richer colours, a wide rim and a gloss band like a gel button.",
+"Leuchten":"Glow",
+"Kein Schatten, sondern ein farbiger Schein: grün bei gutem, rot bei schlechtem Wetter.":"No shadow but a coloured glow: green in good weather, red in bad.",
+"Tropfen (3D)":"Drop (3D)",
+"Wie ein Wassertropfen auf geölter Fläche: gewölbter Rand durch Oberflächenspannung, Glanzpunkt, dunkler Brechungsrand, Lichtfleck auf der Schattenseite und enger Kontaktschatten.":"Like a water drop on an oiled surface: a rounded edge from surface tension, a specular highlight, a dark refraction rim, a caustic on the shadow side and a tight contact shadow.",
+"08:00 · 3 rot":"08:00 · 3 red",
+"14:00 · alles ok":"14:00 · all ok",
+"Rückenwind":"tailwind",
+"Seitenwind":"crosswind",
+"Temp.":"Temp.",
+"Fenster {a}–{b}":"window {a}–{b}",
+"bis {v}":"up to {v}",
+"Keine Kriterien für diese Stunde aktiv.":"No criteria active for this hour.",
+"Gegenwind":"Headwind",
+"ab {h} Uhr":"from {h}:00",
+"verletzt":"violated",
+"ab {h} Uhr wieder im Rahmen":"back within limits from {h}:00",
+"ab {h} Uhr verletzt":"violated from {h}:00",
+"Aktueller Standort":"Current location",
+"Letzter Standort":"Last location",
+"GPS nicht verfügbar, letzter bekannter Standort.":"GPS not available, showing the last known location.",
+"Standort nicht verfügbar. Tippe oben auf den Ort und wähle einen.":"Location not available. Tap the place at the top and choose one.",
+"Wetterdaten nicht erreichbar ({e}).":"Weather data not reachable ({e}).",
+"Lade Wetterdaten …":"Loading weather data …",
+"Profil wechseln, aktiv: {n}":"Switch profile, active: {n}",
+"Morgen":"Tomorrow",
+"Heute":"Today",
+"‹ zurück zu heute":"‹ back to today",
+"Erneut laden":"Try again",
+"Für diese Stunde gibt es keine Vorhersage.":"There is no forecast for this hour.",
+"perfekt (außen)":"perfect (outside)",
+"Schwelle":"Threshold",
+"kippt in {n} Std.":"changes within {n} h",
+"Stunde wählen":"Choose hour",
+"{n} verletzt":"{n} bad",
+"alles ok":"all ok",
+"Mitnehmen":"Take along",
+"{n} nicht empfohlen":"{n} not recommended",
+"Schwellen verletzt":"Thresholds violated",
+"Änderungen in den nächsten {n} Std.":"Changes in the next {n} h",
+"ab {h}:00 wieder im Rahmen":"from {h}:00 back within limits",
+"ab {h}:00 verletzt":"from {h}:00 violated",
+"Keine Daten:":"No data:",
+"Stand":"Updated",
+"Wetter:":"Weather:",
+"Modelle u. a. DWD":"models include DWD",
+"lädt …":"loading …",
+"Nächste Tage":"Next days",
+"ganztags ok":"ok all day",
+"ok um {a} Uhr":"ok at {a}:00",
+"ok {a}–{b} Uhr":"ok {a}–{b}",
+"keine gute Zeit":"no good time",
+"{a} bis {b} °C":"{a} to {b} °C",
+"{h} Uhr":"{h}:00",
+"Farbe: schlechteste Achse der Stunde · Zahl: verletzte Schwellen · Tippen öffnet die Stunde. Luftqualität gibt es nur für etwa 5 Tage.":"Colour: worst axis of the hour · number: violated thresholds · tap to open the hour. Air quality only covers about 5 days.",
+"bis {m}":"until {m}",
+"{x} werden bewertet":"{x} are rated",
+"{x} wird bewertet":"{x} is rated",
+"{x} sind pausiert":"{x} are paused",
+"{x} ist pausiert":"{x} is paused",
+"{n} trotz Pause gezeigt (Prognose {v})":"{n} shown despite the pause (forecast {v})",
+"{s}-Saison aktiv":"{s} season active",
+"{s}-Saison von Hand gesetzt":"{s} season set by hand",
+"heute":"today",
+"morgen":"tomorrow",
+"Ab {a} bis {b}":"From {a} to {b}",
+"Ab {a}":"From {a}",
+"Bis {b}":"Until {b}",
+"Bis auf Weiteres":"Until further notice",
+"Amtliche Warnungen gerade nicht erreichbar.":"Official warnings are not reachable right now.",
+"Amtliche Warnung":"Official warning",
+"Stufe {n}":"Level {n}",
+"Quelle: Deutscher Wetterdienst":"Source: Deutscher Wetterdienst (DWD)",
+"weniger ‹":"less ‹",
+"+{n} weitere ›":"+{n} more ›",
+"‹ Radar":"‹ Radar",
+"Aktivitäten":"Activities",
+"Jedes Profil hat eigene Achsen, Schwellen und Jahreszeiten. Das aktive Profil steuert das Radar.":"Each profile has its own axes, thresholds and seasons. The active profile drives the radar.",
+"Aktiv":"Active",
+"{n} Kriterien":"{n} criteria",
+"Neues Profil":"New profile",
+"Aus Vorlage":"From template",
+"Vorlage wählen":"Choose a template",
+"Zweiseitige Schwellen":"Two-sided thresholds",
+"Manche Aktivitäten brauchen ein Fenster statt einer Grenze, etwa Segeln (Wind min 10, max 35 km/h). Stell dafür im Kriterium „Fenster (min–max)“ ein. Die Achse ist dann in der Mitte des Fensters perfekt.":"Some activities need a window instead of a limit, such as sailing (wind min 10, max 35 km/h). Choose “Window (min–max)” in the criterion. The axis is then perfect in the middle of the window.",
+"Radar-Stil":"Radar style",
+"von flach bis plastisch":"from flat to raised",
+"Ändern ›":"Change ›",
+"Farben":"Colours",
+"Gilt für Radar, Balken und Markierungen.":"Applies to the radar, bars and markers.",
+"Legende unter dem Radar":"Legend below the radar",
+"Erklärt Farben, Schwelle und Pfeile.":"Explains colours, threshold and arrows.",
+"Sprache":"Sprache",
+"Automatisch":"Automatic",
+"Einstellungen mitnehmen":"Move your settings",
+"Profile, Schwellen und Orte bleiben nur auf diesem Gerät. Mit einer Sicherung ziehen sie auf ein anderes Gerät oder vom Browser in die installierte App um.":"Profiles, thresholds and places stay on this device only. Use a backup to move them to another device or from the browser into the installed app.",
+"Code kopieren":"Copy code",
+"Code einfügen":"Paste code",
+"Datei sichern":"Save file",
+"Datei laden":"Load file",
+"Als App auf den Startbildschirm":"Add to the home screen",
+"Läuft bereits als App vom Startbildschirm.":"Already running as an app from the home screen.",
+"Mit einem Tipp öffnen, ohne Browserleiste. Offline zeigt die App die zuletzt geladenen Daten.":"Opens with one tap, without browser bars. Offline, the app shows the last loaded data.",
+"Zum Startbildschirm hinzufügen":"Add to home screen",
+"Diese Seite in <b>Safari</b> öffnen.":"Open this page in <b>Safari</b>.",
+"Unten auf <b>Teilen</b> {i} tippen, dann <b>Zum Home-Bildschirm</b>.":"Tap <b>Share</b> {i} at the bottom, then <b>Add to Home Screen</b>.",
+"<b>Als Web-App öffnen</b> einschalten und <b>Hinzufügen</b> tippen.":"Switch on <b>Open as Web App</b> and tap <b>Add</b>.",
+"Die App startet mit eigenem Speicher. Eigene Einstellungen vorher sichern und in der App laden.":"The app starts with its own storage. Back up your settings first and load them in the app.",
+"Startet die App trotzdem mit Safari-Leiste: Symbol löschen, in Safari genau {u} eingeben, laden und neu hinzufügen.":"If the app still opens with Safari's bar: delete the icon, type exactly {u} in Safari, load it and add it again.",
+"<b>Android (Chrome):</b> Menü ⋮, dann <b>App installieren</b>.":"<b>Android (Chrome):</b> menu ⋮, then <b>Install app</b>.",
+"<b>Computer (Chrome, Edge):</b> Installieren-Symbol rechts in der Adressleiste.":"<b>Computer (Chrome, Edge):</b> install icon at the right of the address bar.",
+"<b>Mac (Safari):</b> Menü <b>Ablage</b>, dann <b>Zum Dock hinzufügen</b>.":"<b>Mac (Safari):</b> menu <b>File</b>, then <b>Add to Dock</b>.",
+"ab":"from",
+"Wert":"Value",
+"nicht bei":"not at",
+"Nicht bei":"Not at",
+"Von":"From",
+"Bis":"To",
+"Abstand":"Step",
+"{n} Std.":"{n} h",
+"‹ Profile":"‹ Profiles",
+"Umbenennen":"Rename",
+"Jede Achse reicht von extrem (Mitte) über die Schwelle (gestrichelter Kreis) bis perfekt (außen).":"Each axis runs from extreme (centre) via the threshold (dashed circle) to perfect (outside).",
+"Standort":"Location",
+"Folgt dem Handy (GPS)":"Follows the phone (GPS)",
+"Fester Ort statt aktuellem Standort":"Fixed place instead of the current location",
+"Saison":"Season",
+"Auto":"Auto",
+"Automatisch: {s} ({r}, {h})":"Automatic: {s} ({r}, {h})",
+"Südhalbkugel":"southern hemisphere",
+"Nordhalbkugel":"northern hemisphere",
+"Von Hand gesetzt: {s}":"Set by hand: {s}",
+"Stunden im Radar":"Hours in the radar",
+"Von {a} bis {b} Uhr, alle {c}":"From {a} to {b}:00, every {c}",
+"Änderungen ankündigen":"Announce changes",
+"Pfeil am Radar, wenn eine Achse innerhalb von {s} die Schwelle kreuzt":"Arrow on the radar when an axis crosses its threshold within {s}",
+"Vorschau":"Look-ahead",
+"– (aus)":"– (off)",
+"Liste im Radar zeigen":"Show list in the radar",
+"Erscheint unter dem Radar, sobald der Wert in der gewählten Stunde oder der Vorschau den Auslöser erreicht. Zum Vergleich steht die Schwelle des Kriteriums daneben.":"Shows up below the radar as soon as the value reaches the trigger in the selected hour or the look-ahead. The criterion's threshold is shown for comparison.",
+"Gegenstand":"Item",
+"{n} entfernen":"Remove {n}",
+"Kriterium":"Criterion",
+"Auslöser":"Trigger",
+"Kriterium aus, zählt trotzdem":"criterion off, still counts",
+"+ Gegenstand":"+ Item",
+"Kriterien":"Criteria",
+"Aus":"Off",
+"Pausiert · gilt nur {s}":"Paused · only applies in {s}",
+"Aktiv · erscheint bei Schnee, Eis oder Hagel":"Active · appears with snow, ice or hail",
+"Aktiv im Radar":"Active in the radar",
+"Wind · nur Gegenwind":"Wind · headwind only",
+"Wind · feste Richtung":"Wind · fixed direction",
+"Extrem":"Extreme",
+"Perfekt":"Perfect",
+"Profil „{n}“ löschen":"Delete profile “{n}”",
+"Bitte alle vier Werte eintragen.":"Please enter all four values.",
+"Reihenfolge nötig: Extrem unten < Schwelle min < Schwelle max < Extrem oben.":"Required order: extreme low < threshold min < threshold max < extreme high.",
+"Bitte alle drei Werte eintragen.":"Please enter all three values.",
+"Die Schwelle muss zwischen Extrem und Perfekt liegen.":"The threshold must lie between extreme and perfect.",
+"Mindestens ein Monat muss ausgewählt sein.":"Select at least one month.",
+"Gegenwind · zählt":"Headwind · counts",
+"Rückenwind · ignoriert":"Tailwind · ignored",
+"Seite":"Side",
+"Wind aus {d} zählt":"Wind from the {d} counts",
+"Fahrtrichtung":"Direction of travel",
+"Schwelle:":"Threshold:",
+"Achsenskalierung":"Axis scale",
+"Die Schwelle liegt immer auf dem gestrichelten Innenkreis.":"The threshold always lies on the dashed inner circle.",
+"Perfekt ist die Mitte des Fensters":"Perfect is the middle of the window",
+"Perfekt und Extrem legen fest, wie weit die Achse nach außen und innen reicht.":"Perfect and extreme set how far the axis reaches outwards and inwards.",
+"Extrem unten":"Extreme low",
+"Extrem oben":"Extreme high",
+"Schwelle (min)":"Threshold (min)",
+"Schwelle (max)":"Threshold (max)",
+"Extrem (Mitte)":"Extreme (centre)",
+"Perfekt (außen)":"Perfect (outside)",
+"Obergrenze":"Upper limit",
+"Untergrenze":"Lower limit",
+"Fenster (min–max)":"Window (min–max)",
+"Windrichtung":"Wind direction",
+"Alle Richtungen":"All directions",
+"Nur die Windstärke zählt":"Only wind speed counts",
+"Relativ zur Fahrtrichtung":"Relative to direction of travel",
+"Z. B. nur Gegenwind, Rückenwind stört nicht":"E.g. headwind only, tailwind does not matter",
+"Feste Himmelsrichtung":"Fixed compass direction",
+"Z. B. Ostwind am Grat oder ablandiger Wind am See":"E.g. east wind on a ridge or offshore wind at a lake",
+"Sektor":"Sector",
+"Griffe ziehen":"drag the handles",
+"Sektor in Grad":"Sector in degrees",
+"Windrichtung, aus der der Wind zählt":"Direction the wind counts from",
+"Sektor: ±{n}° um die Fahrtrichtung":"Sector: ±{n}° around the direction of travel",
+"Sektor: ±{n}° um die Windrichtung":"Sector: ±{n}° around the wind direction",
+"Hinweg {a}–{b} Uhr":"Outward {a}–{b}",
+"Rückweg {a}–{b} Uhr":"Return {a}–{b}",
+"Von {a} bis {b} Uhr":"From {a} to {b}:00",
+"Richtung des Hinwegs":"Direction of the outward trip",
+"Hinweg: Richtung {a}. Der Rückweg nutzt automatisch die Gegenrichtung ({b}). Außerhalb dieser Zeiten zählt die volle Windstärke.":"Outward trip: heading {a}. The return trip uses the opposite direction ({b}). Outside these times the full wind speed counts.",
+"Nur Gegenwind-Anteil zählen":"Count only the headwind component",
+"20 km/h schräg von vorn (45°) zählen als 14 km/h":"20 km/h at 45° from the front counts as 14 km/h",
+"Gleiche Regel für Böen":"Same rule for gusts",
+"Seitliche Böen bleiben sonst kritisch":"Otherwise side gusts stay critical",
+"Gültigkeit":"Validity",
+"Außerhalb dieser Monate wird die Achse ausgeblendet.":"Outside these months the axis is hidden.",
+"Ausnahme: trotzdem zeigen, wenn die Prognose {n} {c} {i} meldet":"Exception: show anyway when the forecast reports {n} {c} {i}",
+"Grenzwert für die Ausnahme":"Limit for the exception",
+"Ausnahme":"Exception",
+"Speichern":"Save",
+"{n} löschen":"Delete {n}",
+"Für welchen Ort soll dieses Profil das Radar berechnen?":"Which place should this profile compute the radar for?",
+"Ort, Adresse oder Gipfel suchen":"Search a place, address or summit",
+"Ort suchen":"Search place",
+"Ort für dieses Profil":"Place for this profile",
+"Gespeicherte GPS-Position":"Saved GPS position",
+"+ Aktuelle Position als Ort speichern":"+ Save current position as a place",
+"Andere Profile":"Other profiles",
+"Die automatische Saison richtet sich nach dem gewählten Ort, also auch nach Nord- oder Südhalbkugel.":"The automatic season follows the chosen place, including the northern or southern hemisphere.",
+"Übernehmen":"Apply",
+"Dieselben Beispielwerte in sechs Stilen, von flach bis stark plastisch. Tippe auf „Diesen Stil nehmen“, dann zeigt das Radar ihn.":"The same sample values in six styles, from flat to strongly raised. Tap “Use this style” and the radar shows it.",
+"aktiv":"active",
+"Aktiver Stil":"Active style",
+"Diesen Stil nehmen":"Use this style",
+"Die Sicherung ist ungültig.":"The backup is not valid.",
+"Alle Profile, Schwellen und Orte auf diesem Gerät ersetzen?":"Replace all profiles, thresholds and places on this device?",
+"Einstellungen übernommen.":"Settings restored.",
+"Name des Profils:":"Profile name:",
+"Neuer Name:":"New name:",
+"Profil „{n}“ löschen?":"Delete profile “{n}”?",
+"Neuer Gegenstand":"New item",
+"Position wird bestimmt …":"Finding your position …",
+"Name für diesen Ort (z. B. Zuhause, Arbeit):":"Name for this place (e.g. Home, Work):",
+"Zuhause":"Home",
+"Position nicht verfügbar. Standortfreigabe für diese Seite erlauben oder Ort suchen.":"Position not available. Allow location access for this page or search for a place.",
+"Code kopiert. Auf dem anderen Gerät „Code einfügen“ wählen.":"Code copied. Choose “Paste code” on the other device.",
+"Diesen Code kopieren:":"Copy this code:",
+"Export-Code einfügen:":"Paste the export code:",
+"Sicherung gespeichert (Downloads).":"Backup saved (Downloads).",
+"Nichts gefunden.":"Nothing found.","vorbei":"over","Nicht aktualisiert ({e}).":"Not updated ({e}).","Bitte einen Wert für die Ausnahme eintragen.":"Please enter a value for the exception.",
+"Suche nicht erreichbar.":"Search not reachable."};
+// ---- Sprache: im Code steht der deutsche Text, die englische Fassung liefert EN (Schlüssel = deutscher Text) ----
+let LANG="de";
+const tx=(s,o)=>{const r=LANG==="en"&&EN[s]!=null?EN[s]:s;return o?r.replace(/\{(\w+)\}/g,(_,k)=>o[k]):r};
+const LOC=()=>LANG==="en"?"en-GB":"de-DE";
+const num=(v,d=0)=>{const r=Math.abs(v).toFixed(d);return(v<0&&+r!==0?"−":"")+(LANG==="de"?r.replace(".",","):r)};
+const numIn=(v,d)=>num(v,Math.max(d,Math.min(2,(String(v).split(".")[1]||"").length)));
+const parseNum=s=>parseFloat(String(s).trim().replace("−","-").replace(",","."));
+const hh=h=>String(h).padStart(2,"0");
+const clone=o=>JSON.parse(JSON.stringify(o));
+const angDiff=(a,b)=>{const d=Math.abs(((a-b)%360+360)%360);return d>180?360-d:d};
+
+// ---- Kriterien ----
+// n = Name, s = Kurzname am Radar; setLang() übersetzt aus de
+const PT_DE=["keiner","Niesel","Regen","Schnee","Schneeregen","gefr. Regen","Hagel"],PT=[];
+const KAT={
+  wind:{de:["Wind","Wind"],u:"km/h",d:0},
+  gusts:{de:["Böen","Böen"],u:"km/h",d:0},
+  rain:{de:["Regenrate","Regen"],u:"mm/h",d:1},
+  ptype:{de:["Niederschlagsart","Nieder\u00ADschlag"],u:"",d:0,labels:PT},
+  feel:{de:["Gefühlte Temperatur","Gef. Temp."],u:"°C",d:0},
+  heat:{de:["Hitze","Hitze"],u:"°C",d:0},
+  ice:{de:["Glätte","Glätte"],u:"%",d:0},
+  uv:{de:["UV-Index","UV"],u:"",d:0},
+  vis:{de:["Sichtweite","Sicht"],u:"km",d:1},
+  aqi:{de:["Luftqualität","Luft"],u:"AQI",d:0},
+  hum:{de:["Luftfeuchtigkeit","Feuchte"],u:"%",d:0}
+};
+const fmtV=(k,v)=>{const K=KAT[k];if(K.labels)return K.labels[clamp(Math.round(v),0,K.labels.length-1)];return num(v,K.d)+(K.u?" "+K.u:"")};
+
+// Monate 0–11; Jahreszeiten meteorologisch (Nordhalbkugel)
+const MON=[],MONL=[],SEA_DE=["Frühling","Sommer","Herbst","Winter"],SEA=[];
+const SEAM=[[2,3,4],[5,6,7],[8,9,10],[11,0,1]];
+const months=(...seasons)=>{const m=Array(12).fill(false);for(const s of seasons)for(const i of SEAM[s])m[i]=true;return m};
+const ALL=months(0,1,2,3);
+const seasonOf=m=>SEAM.findIndex(a=>a.includes(m));
+// Himmelsrichtungen: [Kürzel, Grad, Name] in der aktuellen Sprache, dahinter die deutsche Fassung
+const DIRS=[["N",0,"Norden"],["NO",45,"Nordost"],["O",90,"Osten"],["SO",135,"Südost"],["S",180,"Süden"],["SW",225,"Südwest"],["W",270,"Westen"],["NW",315,"Nordwest"]].map(([k,d,n])=>[k,d,n,k,n]);
+
+const defWind=dir=>({dir,sector:67,fixDeg:90,hin:{from:7,to:10,deg:45},rueck:{from:16,to:19},comp:true,gusts:false});
+const C=(k,ext,thr,perf,o={})=>({k,on:true,mode:"lim",ext,thr,perf,lo:null,hi:null,extLo:null,extHi:null,months:ALL.slice(),exc:null,...o});
+// Mitnehmen-Liste: Gegenstand erscheint, sobald der Wert des Kriteriums den Auslöser erreicht (Richtung wie beim Kriterium)
+// not = Ausschluss: in Stunden, in denen dieses Kriterium seinen Wert erreicht, wird der Gegenstand nicht empfohlen
+const G=(n,k,val,not=null)=>({id:"g"+Math.random().toString(36).slice(2,8),n,k,val,not});
+// Namen der Vorlagen und Gegenstände in der aktuellen Sprache; gespeicherte Profile behalten ihre Namen
+const TPL={
+  fahrrad:{name:()=>tx("Fahrrad (Alltag)"),icon:"bike",crit:()=>[
+    C("wind",60,24,0,{wind:defWind("rel")}),C("gusts",90,40,0),C("rain",10,2.5,0),C("ptype",6,2,0),
+    C("feel",-20,-4,15),C("heat",40,32,22,{months:months(1)}),C("ice",100,30,0,{months:months(2,3)}),
+    C("uv",11,5,0,{months:months(0,1),exc:{on:true,val:6}}),C("vis",0,1,10),C("aqi",300,150,0),C("hum",100,90,50,{on:false})],
+    gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18})]},
+  wandern:{name:()=>tx("Wandern"),icon:"hike",crit:()=>[
+    C("wind",80,40,0,{wind:defWind("all")}),C("gusts",100,60,0),C("rain",8,1,0),C("ptype",6,2,0),
+    C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
+    C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,5,20),C("aqi",300,100,0),C("hum",100,90,50,{on:false})],
+    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4)]}
+};
+const uid=()=>"x"+Math.random().toString(36).slice(2,9);
+function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:3}}
+
+// ---- Gespeicherte Einstellungen ----
+// Schlüssel nie ändern: sonst sind Einstellungen und alte Sicherungen weg
+const KEY="nice2bike-v1";
+const defaults=()=>({v:1,active:"p1",places:[],gps:null,profiles:[mkProfile("fahrrad","p1"),mkProfile("wandern","p2")]});
+function valid(o){return o&&o.v===1&&Array.isArray(o.profiles)&&o.profiles.length>0&&Array.isArray(o.places)}
+// Fehlende Kriterien (ältere Stände) aus der Fahrrad-Vorlage ergänzen, ausgeschaltet
+function repair(o){
+  const base=TPL.fahrrad.crit(),fin=Number.isFinite;
+  o.places=o.places.filter(x=>x&&typeof x.id==="string"&&fin(x.lat)&&fin(x.lon)&&typeof x.name==="string");
+  o.profiles=o.profiles.filter(p=>p&&typeof p.id==="string");
+  if(!o.profiles.length)throw new Error("no profiles");
+  for(const p of o.profiles){
+    if(typeof p.name!=="string"||!p.name.trim())p.name=TPL.fahrrad.name();
+    if(!["bike","hike","dot"].includes(p.icon))p.icon="dot";
+    if(p.loc!=="gps"&&!o.places.some(x=>x.id===p.loc))p.loc="gps";
+    if(p.season!=="auto"&&!SEAM[p.season])p.season="auto";
+    // Kriterien einer neueren oder kaputten Sicherung: unbekannte und doppelte weg, fehlende Felder aus der Vorlage
+    p.crit=(Array.isArray(p.crit)?p.crit:[]).filter((c,i,a)=>c&&KAT[c.k]&&a.findIndex(x=>x&&x.k===c.k)===i);
+    for(const c of p.crit){const b=base.find(x=>x.k===c.k);
+      for(const f of Object.keys(b))if(c[f]===undefined)c[f]=clone(b[f]);
+      if(!Array.isArray(c.months)||c.months.length!==12)c.months=b.months.slice();
+      if(c.exc&&!fin(c.exc.val))c.exc=null;
+      if(c.mode==="win"&&![c.extLo,c.lo,c.hi,c.extHi].every(fin))c.mode="lim";
+      if(![c.ext,c.thr,c.perf].every(fin)){c.ext=b.ext;c.thr=b.thr;c.perf=b.perf}}
+    for(const b of base)if(!p.crit.some(c=>c.k===b.k))p.crit.push({...b,on:false});
+    p.crit.sort((a,b)=>Object.keys(KAT).indexOf(a.k)-Object.keys(KAT).indexOf(b.k));
+    const w=p.crit.find(c=>c.k==="wind"),dw=defWind("all");w.wind={...dw,...w.wind};
+    w.wind.hin={...dw.hin,...w.wind.hin};w.wind.rueck={...dw.rueck,...w.wind.rueck};
+    const H=p.hours||{};if(!(H.from>=0&&H.to<=23&&H.from<=H.to&&[1,2,3].includes(H.step)))p.hours={from:6,to:20,step:2};
+    if(!fin(p.ahead))p.ahead=3;
+    if(!Array.isArray(p.gear))p.gear=p.icon==="hike"?TPL.wandern.gear():p.icon==="bike"?TPL.fahrrad.gear():[];
+    p.gear=p.gear.filter(g=>g&&KAT[g.k]&&fin(g.val)&&typeof g.n==="string");
+    for(const g of p.gear){if(!g.id)g.id=G("","feel",0).id;if(g.not&&!(KAT[g.not.k]&&fin(g.not.val)))g.not=null;if(g.not===undefined)g.not=/schirm|umbrella/i.test(g.n)?{k:"gusts",val:45}:null;
+      // Einmalig für ältere Profile: Regenjacke erst ab 1 mm/h und nicht bei Wärme; danach bleiben eigene Änderungen unangetastet
+      if(!p.mig&&g.n==="Regenjacke"&&g.k==="rain"){if(g.val===.3)g.val=1;if(!g.not)g.not={k:"heat",val:18}}
+      // Fahrtwind kühlt den Kopf: auf dem Rad schon ab 3 °C gefühlt
+      if((p.mig||0)<2&&p.icon==="bike"&&g.n==="Mütze"&&g.k==="feel"&&g.val===0)g.val=3;
+      if((p.mig||0)<3&&g.n==="Stirnband oder Mütze")g.n="Mütze"}
+    p.mig=3;
+  }
+  if(!o.profiles.some(p=>p.id===o.active))o.active=o.profiles[0].id;
+  return o;
+}
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+// Sprache vor den Vorlagen festlegen, damit neue Profile gleich passend heißen
+function setLang(){
+  const pick=(navigator.languages||[navigator.language||""]).map(l=>String(l).slice(0,2).toLowerCase()).find(l=>l==="de"||l==="en");
+  LANG=S&&(S.lang==="de"||S.lang==="en")?S.lang:pick||"en";
+  document.documentElement.lang=LANG;document.title=tx("nice2bike – Wetter-Radar");
+  PT.splice(0,PT.length,...PT_DE.map(x=>tx(x)));SEA.splice(0,4,...SEA_DE.map(x=>tx(x)));
+  for(const K of Object.values(KAT)){K.n=tx(K.de[0]);K.s=tx(K.de[1])}
+  for(let m=0;m<12;m++){const d=new Date(2026,m,1);MONL[m]=d.toLocaleDateString(LOC(),{month:"long"});MON[m]=d.toLocaleDateString(LOC(),{month:"short"}).replace(".","").slice(0,3)}
+  for(const D of DIRS){D[0]=tx(D[3]);D[2]=tx(D[4])}
+  document.querySelectorAll("nav.tabs [data-t]").forEach(el=>el.textContent=tx(el.dataset.t));
+  document.querySelector("nav.tabs").setAttribute("aria-label",tx("Hauptnavigation"));
+}
+setLang();
+S=repair(valid(S)?S:defaults());
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const prof=()=>S.profiles.find(p=>p.id===S.active);
+const shortName=n=>n.replace(/\s*\(.*\)\s*$/,"");
+
+// ---- Bewertung (reine Funktionen) ----
+// Achse: perfekt (außen, 1) → Schwelle (0,6) → extrem (Mitte, 0); gilt für Ober- und Untergrenzen
+function sc(p,t,w,v){
+  if(t===p)return v===p?1:.6;
+  const g=(v-p)/(t-p);if(g<=0)return 1;if(g<=1)return 1-.4*g;
+  const h=(v-t)/(w-t);return h>=1?0:.6*(1-h);
+}
+// Fenster (min–max): perfekt ist die Mitte, jede Seite hat eigene Schwelle und eigenes Extrem
+function scale(c,v){
+  if(c.mode==="win"){const m=(c.lo+c.hi)/2;return v>=m?sc(m,c.hi,c.extHi,v):sc(m,c.lo,c.extLo,v)}
+  return sc(c.perf,c.thr,c.ext,v);
+}
+// Niederschlagsart als Rangfolge: keiner < Niesel < Regen < Schnee < Schneeregen < gefrierender Regen < Hagel
+function ptype(H,i){
+  const wc=H.weather_code?.[i];if(wc==null)return null;
+  if(wc===96||wc===99)return 6;
+  if([56,57,66,67].includes(wc))return 5;
+  const r=H.rain?.[i]||0,s=H.snowfall?.[i]||0;
+  if(r>0&&s>0)return 4;
+  if(s>0||[71,73,75,77,85,86].includes(wc))return 3;
+  if([61,63,65,80,81,82,95].includes(wc)||r>=.2)return 2;
+  if([51,53,55].includes(wc)||r>0)return 1;
+  return 0;
+}
+// Glätte-Risiko in % – Schätzung, kein Messwert: kalter Boden × Nässe (Regen, Schnee, nasse Straße, Reif).
+// TODO: mit echten Beobachtungen abgleichen (siehe README).
+function iceRisk(H,i){
+  const t=H.temperature_2m?.[i];if(t==null)return null;
+  if([56,57,66,67].includes(H.weather_code?.[i]))return 100;
+  const g=H.soil_temperature_0cm?.[i]??t,dp=H.dew_point_2m?.[i];
+  const cold=clamp((1-g)/3,0,1);  // ab 1 °C Boden steigt das Risiko, ab −2 °C voll
+  if(!cold)return 0;
+  const sum=(k,n)=>{let s=0;for(let j=Math.max(0,i-n+1);j<=i;j++)s+=H[k]?.[j]||0;return s};
+  let wet=clamp(sum("rain",3)/.3,0,1);                       // Regen der letzten 3 Stunden
+  wet=Math.max(wet,clamp(sum("snowfall",3)/.5,0,1)*.8);       // frischer Schnee
+  wet=Math.max(wet,clamp(sum("precipitation",12)/1,0,1)*.6);  // nasse Straße überfriert
+  if(dp!=null&&t-dp<1.5&&g<=0)wet=Math.max(wet,.5);           // Reif
+  return Math.round(100*cold*wet);
+}
+const inWin=(h,w)=>h>=w.from&&h<=w.to;
+// Windrichtung: Wind kommt AUS wind_direction; Gegenwind, wenn er aus der Fahrtrichtung kommt
+function windEff(w,speed,from,hour){
+  if(!w||w.dir==="all"||from==null||speed==null)return {v:speed};
+  let head;
+  if(w.dir==="fix")head=w.fixDeg;
+  else if(inWin(hour,w.hin))head=w.hin.deg;
+  else if(inWin(hour,w.rueck))head=(w.hin.deg+180)%360;
+  else return {v:speed};  // außerhalb der Fahrzeiten zählt die volle Windstärke
+  const a=angDiff(from,head);
+  if(a>w.sector)return {v:0,ign:a>90?tx("Rückenwind"):tx("Seitenwind")};
+  return {v:w.comp?speed*Math.cos(a*Math.PI/180):speed,head:w.dir==="rel"};
+}
+function value(k,H,A,i,u){
+  const g=n=>H[n]?.[i]??null;
+  switch(k){
+    case"wind":return g("wind_speed_10m");case"gusts":return g("wind_gusts_10m");case"rain":return g("precipitation");
+    case"ptype":return ptype(H,i);case"feel":return g("apparent_temperature");case"heat":return g("temperature_2m");
+    case"ice":return iceRisk(H,i);case"uv":return g("uv_index");
+    case"vis":{const v=g("visibility");return v==null?null:v/1000}
+    case"aqi":{if(!A||!A.time)return null;const j=Math.round((u-A.time[0])/3600);return A.us_aqi?.[j]??null}
+    case"hum":return g("relative_humidity_2m");
+  }
+  return null;
+}
+// Monat für die Saison-Prüfung: Auto = Datum, auf der Südhalbkugel um sechs Monate verschoben
+function effMonth(p,date,lat){if(p.season!=="auto")return SEAM[p.season][1];const m=date.getMonth();return lat<0?(m+6)%12:m}
+const worse=(c,v,lim)=>(v-lim)*Math.sign(c.thr-c.perf)>=0;
+function evaluate(p,H,A,i,u,hour,m){
+  const wc=p.crit.find(c=>c.k==="wind"),axes=[],paused=[],missing=[];
+  for(const c of p.crit){
+    if(!c.on)continue;
+    let v=value(c.k,H,A,i,u),e={};
+    if(v==null||!Number.isFinite(v)){if(c.months[m])missing.push(c);continue}
+    if(c.k==="wind"||(c.k==="gusts"&&wc.on&&wc.wind.gusts))e=windEff(wc.wind,v,H.wind_direction_10m?.[i],hour);
+    const ve=e.v??v,s=scale(c,ve);
+    if(!c.months[m]){
+      if(c.mode==="lim"&&c.exc&&c.exc.on&&worse(c,ve,c.exc.val))axes.push({c,v:ve,s,exc:true});
+      else paused.push(c);
+      continue;
+    }
+    axes.push({c,v:ve,s,ign:e.ign,head:e.head});
+  }
+  return {axes,paused,missing};
+}
+// Änderung in den nächsten Stunden: erste Stunde, in der eine Achse die Schwelle in die Gegenrichtung kreuzt
+// Gegenstände für die gewählte Stunde und die Vorschau-Stunden; zählt auch bei ausgeschaltetem Kriterium
+const gName=k=>k==="heat"?tx("Temp."):KAT[k].s;  // „Hitze 21 °C“ klingt beim Ausschluss schief
+const gearHit=(c,v,val)=>c.mode==="win"?scale(c,v)<=scale(c,val):worse(c,v,val);
+function gearFor(p,H,A,i,u,hour){
+  const wc=p.crit.find(c=>c.k==="wind"),out=[];
+  const hit=(key,val,k)=>{const c=p.crit.find(x=>x.k===key);if(!c)return null;
+    let v=value(key,H,A,i+k,u+k*3600);if(v==null||!Number.isFinite(v))return null;
+    if(key==="wind"||(key==="gusts"&&wc.on&&wc.wind.gusts))v=windEff(wc.wind,v,H.wind_direction_10m?.[i+k],(hour+k)%24).v??v;
+    return gearHit(c,v,val)?v:null};
+  // Empfohlen, wenn es mindestens eine ausgelöste Stunde ohne Ausschluss gibt; durchgestrichen, wenn alle ausgeschlossen sind.
+  // Teilweise ausgeschlossen: Hinweis, ab wann (z. B. Schirm, wenn später Böen kommen)
+  const hh=k=>(hour+k)%24;
+  for(const g of p.gear){let ok=null,no=null;
+    for(let k=0;k<=(p.ahead||0)&&i+k<H.time.length;k++){
+      if(hit(g.k,g.val,k)==null)continue;
+      const v=g.not?hit(g.not.k,g.not.val,k):null;
+      if(v==null){if(ok==null)ok=k}else if(!no)no={k:g.not.k,v,h:hh(k)}}
+    if(ok!=null)out.push({g,h:ok?hh(ok):null,part:no});else if(no)out.push({g,no})}
+  return out;
+}
+// Niederschlagsart nur einblenden, wenn sie mehr als Regen meldet, die Schwelle verletzt oder bald kippt;
+// bei keinem Niederschlag, Niesel oder Regen reicht die Regen-Achse
+const showAxis=(a,tr)=>a.c.k!=="ptype"||a.v>2||a.s<T||!!tr.ptype;
+function trends(p,H,A,i,u,hour,m,axes){
+  const n=p.ahead||0,out={};
+  for(let k=1;k<=n&&i+k<H.time.length;k++){
+    const f=evaluate(p,H,A,i+k,u+k*3600,(hour+k)%24,m);
+    for(const a of axes){if(out[a.c.k])continue;const b=f.axes.find(x=>x.c.k===a.c.k);
+      if(b&&(a.s<T)!==(b.s<T))out[a.c.k]={up:b.s>=T,h:(hour+k)%24,v:b.v,s:b.s,ign:b.ign}}
+  }
+  return out;
+}
+window.__n2b={sc,scale,ptype,iceRisk,windEff,evaluate,effMonth,trends,gearFor};
+
+// ---- Farben und Radar ----
+const T=.6;
+const PAL={
+  std:{n:"Standard",short:"Standard",d:"Rot (schlecht) über Orange bis Grün (gut).",c:[[121,31,31],[226,75,74],[239,159,39],[163,224,92],[52,199,89]]},
+  rg:{n:"Rot-Grün-sicher",short:"Rot-Grün",d:"Braun und Orange bis Blau. Für Protanopie und Deuteranopie, die häufigsten Formen.",c:[[103,52,10],[217,113,28],[242,181,68],[127,179,224],[44,111,209]]},
+  by:{n:"Blau-Gelb-sicher",short:"Blau-Gelb",d:"Weinrot und Rosa bis Türkis. Für Tritanopie.",c:[[110,10,42],[217,58,90],[242,154,174],[111,207,203],[14,154,147]]}};
+const pal=()=>PAL[S.pal]||PAL.std;
+const POS=[0,.45,.6,.78,1];
+function col(s){const STOPS=pal().c.map((c,k)=>[POS[k],c]);let i=0;while(i<STOPS.length-2&&s>STOPS[i+1][0])i++;const a=STOPS[i],b=STOPS[i+1];
+  const f=clamp((s-a[0])/(b[0]-a[0]),0,1);return "rgb("+a[1].map((x,k)=>Math.round(x+(b[1][k]-x)*f)).join(",")+")"}
+const thrText=c=>c.mode==="win"?tx("Fenster {a}–{b}",{a:num(c.lo,KAT[c.k].d),b:fmtV(c.k,c.hi)}):KAT[c.k].labels?tx("bis {v}",{v:fmtV(c.k,c.thr)}):(c.perf>c.thr?"min ":"max ")+fmtV(c.k,c.thr);
+// Plastik-Stufen der Fläche: Schatten (auf einer Hülle, weil clip-path den Schatten sonst abschneidet),
+// Glanzlicht, dunkler Rand (Fläche zweimal, die obere etwas kleiner) und Leuchten in der Mittelfarbe
+const POP=[
+  {n:"Flach",d:"Wie im Entwurf: Farbe und leichte Abdunklung zur Mitte, kein Schatten."},
+  {n:"Sanft",d:"Leichter Schatten und ein weiches Glanzlicht oben links.",
+    wrap:"drop-shadow(0 2px 3px rgba(0,0,0,.18))",hl:"radial-gradient(circle at 38% 28%,rgba(255,255,255,.28),rgba(255,255,255,0) 55%)"},
+  {n:"Plastisch",d:"Deutlicher Schatten, dunkler Rand und kräftigeres Glanzlicht: die Fläche liegt wie ein Kissen auf.",
+    wrap:"drop-shadow(0 1px 1px rgba(0,0,0,.25)) drop-shadow(0 6px 10px rgba(0,0,0,.22))",hl:"radial-gradient(circle at 36% 26%,rgba(255,255,255,.42),rgba(255,255,255,0) 58%)",rim:.035},
+  {n:"Gel",d:"Angehoben mit tiefem Schatten, satteren Farben, breitem Rand und Glanzstreifen wie bei einem Gel-Knopf.",
+    wrap:"drop-shadow(0 2px 2px rgba(0,0,0,.25)) drop-shadow(0 12px 18px rgba(0,0,0,.3)) saturate(1.2)",hl:"linear-gradient(165deg,rgba(255,255,255,.6) 0%,rgba(255,255,255,.18) 34%,rgba(255,255,255,0) 52%)",rim:.05,lift:3},
+  {n:"Leuchten",d:"Kein Schatten, sondern ein farbiger Schein: grün bei gutem, rot bei schlechtem Wetter.",
+    glow:true,hl:"radial-gradient(circle at 40% 30%,rgba(255,255,255,.3),rgba(255,255,255,0) 55%)",rim:.025},
+  {n:"Tropfen (3D)",d:"Wie ein Wassertropfen auf geölter Fläche: gewölbter Rand durch Oberflächenspannung, Glanzpunkt, dunkler Brechungsrand, Lichtfleck auf der Schattenseite und enger Kontaktschatten.",drop:true}
+];
+let fid=0;
+// Tropfen: Höhenkarte = weichgezeichnete Form (flach in der Mitte, gewölbt am Rand), darauf SVG-Lichtfilter.
+// Schattierung und dunkler Rand werden multipliziert, Glanz und Lichtfleck aufgehellt (screen).
+function dropLayers(box,clip,fill,pts,R){
+  const id="dr"+(++fid),d="M"+pts.map(p=>p.replace(/px/g,"")).join("L")+"Z",S2=2*R,b=(R*.09).toFixed(1),ss=(R*.07).toFixed(1);
+  const sv=(f,blend,op=1)=>`<svg width="${S2}" height="${S2}" style="${box}mix-blend-mode:${blend};opacity:${op};overflow:visible" aria-hidden="true"><path d="${d}" fill="#fff" filter="url(#${id}${f})"/></svg>`;
+  const defs=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <filter id="${id}s" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="${b}" result="h"/>
+      <feDiffuseLighting in="h" surfaceScale="${ss}" diffuseConstant="1.3" lighting-color="#fff"><feDistantLight azimuth="225" elevation="50"/></feDiffuseLighting>
+      <feComposite in2="SourceAlpha" operator="in"/></filter>
+    <filter id="${id}r" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="${(R*.025).toFixed(1)}" result="e"/>
+      <feComposite in="SourceAlpha" in2="e" operator="arithmetic" k2="1" k3="-1" result="band"/>
+      <feGaussianBlur in="band" stdDeviation="1"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 .1  0 0 0 0 0  0 0 0 1.6 0"/>
+      <feComposite in2="SourceAlpha" operator="in"/></filter>
+    <filter id="${id}h" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="${b}" result="h"/>
+      <feSpecularLighting in="h" surfaceScale="${ss}" specularConstant="1" specularExponent="90" lighting-color="#fff"><fePointLight x="${(R*.45).toFixed(0)}" y="${(R*.3).toFixed(0)}" z="${(R*1.1).toFixed(0)}"/></feSpecularLighting>
+      <feComposite in2="SourceAlpha" operator="in"/></filter>
+    <filter id="${id}c" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="${b}" result="h"/>
+      <feOffset in="h" dx="${(-R*.08).toFixed(1)}" dy="${(-R*.08).toFixed(1)}" result="o"/>
+      <feComposite in="SourceAlpha" in2="o" operator="out"/>
+      <feGaussianBlur stdDeviation="${(R*.04).toFixed(1)}"/>
+      <feComposite in2="SourceAlpha" operator="in" result="m"/>
+      <feFlood flood-color="#fffbe0"/><feComposite in2="m" operator="in"/></filter>
+  </defs></svg>`;
+  const base=`<div style="${box}${clip}${fill.replace("rgba(0,0,0,.26),rgba(0,0,0,.06)","rgba(0,0,0,.12),rgba(0,0,0,.03)")}filter:saturate(1.15)"></div>`;
+  return defs+`<div style="position:absolute;inset:0;isolation:isolate;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35)) drop-shadow(0 6px 9px rgba(0,0,0,.18))">`+
+    base+sv("s","multiply",.8)+sv("r","multiply",.25)+sv("c","screen",.55)+sv("h","screen",.8)+`</div>`;
+}
+function radarHTML(ax,Wd,pop=S.pop||0,tr={},empty=""){
+  // Platz für eine dritte Beschriftungszeile (Änderungs-Pfeile), immer reserviert, damit die Höhe zwischen Stunden gleich bleibt
+  const ex=8,N=ax.length,R=clamp(Math.floor((Wd-142)/2),70,124),CX=Wd/2,CY=R+38+ex,HT=2*R+82+2*ex;
+  const box=`position:absolute;left:${CX-R}px;top:${CY-R}px;width:${2*R}px;height:${2*R}px;`;
+  const rings=[.2,.4,.8,1].map(f=>`<div style="position:absolute;border-radius:50%;border:1px solid var(--grid);left:${CX-R*f}px;top:${CY-R*f}px;width:${2*R*f}px;height:${2*R*f}px"></div>`).join("");
+  const thr=`<div style="${box}border-radius:50%;border:1.5px dashed var(--thr);transform:scale(${T})"></div>`;
+  if(!N)return `<div class="radar" style="height:${HT}px">${rings}${thr}<p class="empty">${esc(empty||tx("Keine Kriterien für diese Stunde aktiv."))}</p></div>`;
+  const sv=ax.map(a=>a.s),th=i=>i*2*Math.PI/N;
+  // Zwischen den Achsen weich interpoliert (Kosinus), damit eine Form statt eines Vielecks entsteht
+  const sAt=t=>{const f=t/(2*Math.PI)*N,i=Math.floor(f)%N,k=(i+1)%N,u=f-Math.floor(f),e=(1-Math.cos(u*Math.PI))/2;return sv[i]*(1-e)+sv[k]*e};
+  const M=Math.max(N*24,96),pts=[],stops=[],ss=[];
+  const P=(r,j)=>{const t=j/M*2*Math.PI;return (R+R*r*Math.sin(t)).toFixed(1)+"px "+(R-R*r*Math.cos(t)).toFixed(1)+"px"};
+  for(let j=0;j<M;j++){const s=sAt(j/M*2*Math.PI);ss.push(s);pts.push(P(s,j));if(j%2===0)stops.push(col(s)+" "+(j/M*360).toFixed(1)+"deg")}
+  stops.push(col(sv[0])+" 360deg");
+  const spokes=ax.map((a,i)=>`<div style="position:absolute;left:${CX}px;top:${CY-R}px;width:1px;height:${R}px;background:var(--grid);transform-origin:0 100%;transform:rotate(${i*360/N}deg)"></div>`).join("");
+  // Rot schraffiert: Fläche zwischen Form und Schwellenkreis, wo die Form innen liegt
+  let wedges="";
+  const flush=run=>{const ext=[run[0]-1,...run,run[run.length-1]+1].map(j=>((j%M)+M)%M);
+    const o=ext.map(j=>P(T,j)),n=ext.slice().reverse().map(j=>P(Math.min(ss[j],T),j));
+    wedges+=`<div style="${box}clip-path:polygon(${o.concat(n).join(",")});background:radial-gradient(closest-side,rgba(${pal().c[0]},.5),rgba(${pal().c[1]},.28) 60%,rgba(${pal().c[1]},0) 60.5%)"></div>`};
+  let st=ss.findIndex(x=>x>=T),run=[];
+  if(st<0){flush([...Array(M).keys()].slice(1,M-1))}else{
+    for(let q=1;q<=M;q++){const j=(st+q)%M;if(ss[j]<T)run.push(j);else if(run.length){flush(run);run=[]}}
+    if(run.length)flush(run);}
+  const Q=POP[pop]||POP[0],clip=`clip-path:polygon(${pts.join(",")});`;
+  const fill=`background:radial-gradient(closest-side,rgba(0,0,0,.26),rgba(0,0,0,.06) 60%,rgba(0,0,0,0) 100%),conic-gradient(from 0deg,${stops.join(",")});`;
+  const top=Q.rim?`transform:scale(${1-Q.rim});`:"";
+  let layers=(Q.rim?`<div style="${box}${clip}${fill}filter:brightness(.7)"></div>`:"")+`<div style="${box}${clip}${fill}${top}"></div>`;
+  if(Q.hl)layers+=`<div style="${box}${clip}background:${Q.hl};${top}"></div>`;
+  const mean=sv.reduce((a,b)=>a+b,0)/N,gc=col(mean).replace("rgb","rgba").replace(")",",.55)");
+  const wf=Q.glow?`drop-shadow(0 0 3px ${gc}) drop-shadow(0 0 14px ${gc})`:Q.wrap||"";
+  const shape=Q.drop?dropLayers(box,clip,fill,pts,R):wf||Q.lift?`<div style="position:absolute;inset:0;${wf?"filter:"+wf+";":""}${Q.lift?`transform:translateY(-${Q.lift}px);`:""}">${layers}</div>`:layers;
+  const dots=sv.map((s,i)=>`<div style="position:absolute;width:10px;height:10px;border-radius:50%;border:2px solid #fff;background:${col(s)};left:${(CX-5+R*s*Math.sin(th(i))).toFixed(1)}px;top:${(CY-5-R*s*Math.cos(th(i))).toFixed(1)}px"></div>`).join("");
+  // Pfeil vom Punkt zum Wert der Stunde, in der die Schwelle gekreuzt wird: nach innen = wird schlechter, nach außen = besser
+  const xy=(r,i,dx=0)=>[(CX+r*Math.sin(th(i))+dx*Math.cos(th(i))).toFixed(1),(CY-r*Math.cos(th(i))+dx*Math.sin(th(i))).toFixed(1)].join(",");
+  const arrows=ax.map((a,i)=>{const q=tr[a.c.k];if(!q)return "";
+    const d=q.up?1:-1,r0=R*a.s+7*d;let r1=R*q.s;if((r1-r0)*d<16)r1=r0+16*d;r1=clamp(r1,2,R+14);
+    const rb=r1-9*d,c=q.up?"var(--ok)":"var(--bad)";
+    return `<path d="M${xy(r0,i)}L${xy(rb,i)}" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/><path d="M${xy(r1,i)}L${xy(rb,i,6.5)}L${xy(rb,i,-6.5)}Z" fill="${c}"/>`}).join("");
+  const arrowSvg=arrows?`<svg width="${Wd}" height="${HT}" style="position:absolute;left:0;top:0;overflow:visible" aria-hidden="true">${arrows}</svg>`:"";
+  const labels=ax.map((a,i)=>{
+    const name=a.head?tx("Gegenwind"):KAT[a.c.k].s,val=a.ign||fmtV(a.c.k,a.v),c=a.s<T?"var(--bad)":"var(--mute)",q=tr[a.c.k];
+    return `<div class="rl" style="left:${(CX+(R+26)*Math.sin(th(i))).toFixed(1)}px;top:${(CY-(R+20)*Math.cos(th(i))).toFixed(1)}px"><b>${esc(name)}${a.exc?" !":""}</b><span style="color:${c}">${esc(val)}</span>${q?`<small style="color:${q.up?"var(--ok)":"var(--bad)"}">${q.up?"▲":"▼"} ${tx("ab {h} Uhr",{h:hh(q.h)})}</small>`:""}</div>`}).join("");
+  return `<div class="radar" style="height:${HT}px" role="img" aria-label="${esc(ax.map(a=>{const q=tr[a.c.k];return KAT[a.c.k].n+" "+(a.ign||fmtV(a.c.k,a.v))+(a.s<T?" "+tx("verletzt"):"")+(q?", "+tx(q.up?"ab {h} Uhr wieder im Rahmen":"ab {h} Uhr verletzt",{h:hh(q.h)}):"")}).join("; "))}">${rings}${spokes}${wedges}${shape}${thr}${arrowSvg}${dots}${labels}</div>`;
+}
+
+// Stundenwechsel: Achsenwerte gleiten vom alten zum neuen Stand, das Radar wird je Bild neu gezeichnet.
+// Nur wenn beide Stunden dieselben Achsen haben; bei „Bewegung reduzieren“ sofort.
+let raf=0;
+function animRadar(a,b){
+  cancelAnimationFrame(raf);
+  if(!a||!b||a.Wd!==b.Wd||a.ax.length!==b.ax.length||a.ax.some((x,i)=>x.c.k!==b.ax[i].c.k)||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const from=a.cur||a.ax.map(x=>x.s),t0=performance.now(),D=320,ez=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  const step=now=>{const el=document.querySelector("#app .radar");if(!el||ui.rs!==b)return;
+    const f=Math.min(1,(now-t0)/D),q=ez(f);b.cur=b.ax.map((x,i)=>from[i]+(x.s-from[i])*q);
+    el.outerHTML=radarHTML(b.ax.map((x,i)=>({...x,s:b.cur[i]})),b.Wd,undefined,b.tr);
+    if(f<1)raf=requestAnimationFrame(step);else b.cur=null};
+  raf=requestAnimationFrame(step);
+}
+
+// ---- Symbole ----
+const IC={
+  bike:`<circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h6l3 8M9.5 9L8 6H6M12 17l4.3-10M14.6 6.6h3.6"/>`,
+  hike:`<path d="M3 20l6.5-11 4 6 2.5-3.5L21 20z"/><path d="M8 13l1.5 1.5L11 13"/>`,
+  dot:`<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>`,
+  pin:`<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>`,
+  gps:`<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>`,
+  home:`<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>`,
+  work:`<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2"/>`,
+  warn:`<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>`,
+  snow:`<path d="M12 2v20M4 6l16 12M20 6L4 18M9 3l3 3 3-3M9 21l3-3 3 3"/>`,
+  sun:`<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>`,
+  info:`<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>`,
+  search:`<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>`,
+  chev:`<path d="M6 9l6 6 6-6"/>`
+};
+const svg=(k,sz=20,stroke="currentColor",w=1.8)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const placeIcon=n=>/zuhause|daheim|home/i.test(n)?"home":/arbeit|büro|work|office/i.test(n)?"work":"pin";
+
+// ---- Wetterdaten ----
+const HOURLY="temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation,rain,snowfall,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,uv_index,soil_temperature_0cm";
+const FALLBACK={lat:48.14,lon:11.58,label:"München"};
+let W=null,loading=false,loadKey=null,loadErr="",errKey=null,reqId=0;
+const locKey=p=>{if(p.loc==="gps")return "gps";const pl=S.places.find(x=>x.id===p.loc);return pl?pl.lat+","+pl.lon:"gps"};
+// GPS auf zwei Nachkommastellen (gut 1 km) gerundet: reicht für das Modellgitter und trifft den Offline-Speicher wieder
+function gps(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error("no GPS"));
+  navigator.geolocation.getCurrentPosition(p=>ok({lat:+p.coords.latitude.toFixed(2),lon:+p.coords.longitude.toFixed(2)}),no,{timeout:10000,maximumAge:600000})})}
+async function where(p){
+  if(p.loc!=="gps"){const pl=S.places.find(x=>x.id===p.loc);if(pl)return {lat:pl.lat,lon:pl.lon,label:pl.name}}
+  try{const c=await gps();S.gps=c;save();return {...c,label:"@gps"}}
+  catch(e){if(S.gps)return {...S.gps,label:"@last",note:"GPS nicht verfügbar, letzter bekannter Standort."};
+    return {...FALLBACK,note:"Standort nicht verfügbar. Tippe oben auf den Ort und wähle einen."}}
+}
+// Jeder Aufruf bekommt eine Nummer; ein überholter (Profil oder Ort gewechselt) verwirft sein Ergebnis
+const dataView=()=>cur.v==="heute"||cur.v==="woche";
+async function load(){
+  const p=prof(),key=locKey(p);
+  if(loading&&loadKey===key)return;
+  const id=++reqId;if(W&&W.key!==key)W=null;loading=true;loadKey=key;loadErr="";if(dataView())render();
+  const loc=await where(p),q="latitude="+loc.lat+"&longitude="+loc.lon;
+  if(id!==reqId)return;
+  const get=u=>fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{}).then(async r=>{if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json(),c=r.headers.get("x-n2b-at");if(c&&j&&typeof j==="object")j.at=+c;return j});
+  const [f,a,w]=await Promise.allSettled([
+    get("https://api.open-meteo.com/v1/forecast?"+q+"&hourly="+HOURLY+"&timezone=GMT&timeformat=unixtime&past_days=1&forecast_days=7"),
+    get("https://air-quality-api.open-meteo.com/v1/air-quality?"+q+"&hourly=us_aqi&timezone=GMT&timeformat=unixtime&past_days=1&forecast_days=7"),
+    get("https://api.brightsky.dev/alerts?lat="+loc.lat+"&lon="+loc.lon)]);
+  if(id!==reqId)return;
+  loading=false;loadKey=null;
+  if(f.status!=="fulfilled"){loadErr=f.reason.message;errKey=key;if(dataView())render();return}
+  // Zeitpunkt der Daten: bei der Offline-Kopie der des Speicherns (setzt der Service Worker)
+  const at=+f.value.at||Date.now();
+  if(!W||W.key!==key)ui.slot=null;
+  W={key,loc,H:f.value.hourly,A:a.status==="fulfilled"?a.value.hourly:null,alerts:w.status==="fulfilled"?w.value:null,at};
+  if(dataView())render();
+}
+// Nach einer Stunde im Hintergrund neu laden; scheitert es, bleiben die alten Daten mit Hinweis stehen
+let lastTry=0;
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&W&&Date.now()-W.at>3600e3&&Date.now()-lastTry>60e3){lastTry=Date.now();load()}});
+
+// ---- Zustand der Oberfläche ----
+const ui={slot:null,moreWarn:false,tplOpen:false,draft:null,trip:0,ortSel:null,ortBack:"schwellen",results:[],msg:""};
+const VIEWS=["heute","woche","profile","schwellen","ort","pop"];
+function route(){let h=location.hash.slice(1);try{h=decodeURIComponent(h)}catch(e){}if(h.startsWith("k=")&&KAT[h.slice(2)])return {v:"k",k:h.slice(2)};return {v:VIEWS.includes(h)?h:"heute"}}
+let cur=route();
+function enter(prev){
+  const p=prof();
+  if(cur.v==="k"){ui.draft=clone(p.crit.find(c=>c.k===cur.k));ui.trip=0;ui.err=""}
+  if(cur.v==="ort"){ui.ortSel=p.loc;ui.ortBack=prev&&(prev.v==="heute"||prev.v==="woche")?prev.v:"schwellen";ui.results=[]}
+  if(cur.v==="profile")ui.msg="";
+}
+addEventListener("hashchange",()=>{const prev=cur;cur=route();enter(prev);render();scrollTo(0,0)});
+
+// ---- Ansicht: Heute ----
+// ui.day: Versatz in Tagen, wenn aus der Woche ein späterer Tag gewählt wurde; tomorrow heißt hier „nicht heute“
+function dayInfo(p){
+  const now=new Date(),off=ui.day||0,tomorrow=off>0||now.getHours()>p.hours.to;
+  const late=now.getHours()>p.hours.to,d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+(off||(late?1:0)));
+  return {d,tomorrow,now,off:off===1&&late?0:off};
+}
+function slotHours(p,tomorrow,now){const o=[];for(let h=p.hours.from;h<=p.hours.to;h+=p.hours.step)o.push(h);
+  if(tomorrow)return o;
+  // vergangene Stunden ausblenden, die laufende (letzte Stufe ≤ jetzt) bleibt
+  const k=o.findLastIndex(x=>x<=now.getHours());return k>0?o.slice(k):o}
+function idxAt(H,u){const i=Math.round((u-H.time[0])/3600);return i>=0&&i<H.time.length?i:-1}
+const locLabel=l=>l==="@gps"?tx("Aktueller Standort"):l==="@last"?tx("Letzter Standort"):l;
+const dayName=(d,o)=>d.toLocaleDateString(LOC(),o).replace(".,",",");
+const loadingText=()=>loadErr?tx("Wetterdaten nicht erreichbar ({e}).",{e:loadErr}):tx("Lade Wetterdaten …");
+function head(p,top,title,extra=""){
+  return `<header class="hd"><div>
+    <a class="where" href="#ort">${top}<span>${svg("pin",14,"var(--accent)",2)}<b>${esc(W?locLabel(W.loc.label):locName(p))}</b></span></a>
+    <h1>${esc(title)}</h1>${extra}</div>
+    <a class="chip" href="#profile" aria-label="${esc(tx("Profil wechseln, aktiv: {n}",{n:p.name}))}">${svg(p.icon,20)}${esc(shortName(p.name))}${svg("chev",14,"var(--mute)",2)}</a></header>`;
+}
+function viewHeute(){
+  const p=prof(),{d,tomorrow,now,off}=dayInfo(p);
+  const title=off>1?dayName(d,{weekday:"long"}):tomorrow?tx("Morgen"):tx("Heute");
+  let h=head(p,`<span>${esc(dayName(d,{weekday:"short",day:"numeric",month:"long"}))} ·</span>`,title,
+    off?`<button class="link" data-act="today" style="margin-top:2px">${tx("‹ zurück zu heute")}</button>`:"");
+  const Wd=Math.min(document.documentElement.clientWidth,480);
+  if(!W){
+    h+=radarHTML([],Wd,undefined,{},loadingText());
+    if(loadErr)h+=`<button class="btn" data-act="reload">${tx("Erneut laden")}</button>`;
+    return h;
+  }
+  const H=W.H,hrs=slotHours(p,tomorrow,now),m=effMonth(p,d,W.loc.lat);
+  const ev=hrs.map(hr=>{const u=Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate(),hr).getTime()/1000),i=idxAt(H,u);
+    return i<0?null:{hr,i,u,...evaluate(p,H,W.A,i,u,hr,m)}});
+  if(ui.slot0!==hrs[0])ui.slot=null;ui.slot0=hrs[0];
+  if(ui.pickHr!=null){const k=hrs.indexOf(ui.pickHr);if(k>=0)ui.slot=k;ui.pickHr=null}
+  if(ui.slot==null||ui.slot>=hrs.length){const k=tomorrow?0:hrs.findIndex(x=>x>=now.getHours());ui.slot=k<0?hrs.length-1:k}
+  const e=ev[ui.slot],tr=e?trends(p,H,W.A,e.i,e.u,e.hr,m,e.axes):{},trs=Object.entries(tr);
+  const vis=e?e.axes.filter(a=>showAxis(a,tr)):[];ui.rs=e?{ax:vis,tr,Wd}:null;
+  h+=e?radarHTML(vis,Wd,undefined,tr):radarHTML([],Wd,undefined,{},tx("Für diese Stunde gibt es keine Vorhersage."));
+  if(S.legend)h+=`<div class="legend"><span><i style="width:10px;height:10px;border-radius:50%;background:${col(1)}"></i>${tx("perfekt (außen)")}</span><span><i style="width:14px;border-top:1.5px dashed var(--thr)"></i>${tx("Schwelle")}</span><span><i style="width:10px;height:10px;border-radius:50%;background:${col(.45)}"></i>${tx("verletzt")}</span>${trs.length?`<span><b style="color:var(--bad)">▼</b><b style="color:var(--ok)">▲</b>${tx("kippt in {n} Std.",{n:p.ahead})}</span>`:""}</div>`;
+  if(W.loc.note)h+=`<p class="err">${esc(tx(W.loc.note))}</p>`;
+  h+=warnHTML();
+  h+=`<div class="slots${hrs.length>6?" scroll":""}" role="group" aria-label="${tx("Stunde wählen")}" style="margin-top:16px;${hrs.length>6?"":`grid-template-columns:repeat(${hrs.length},minmax(0,1fr))`}">`+
+    ev.map((x,k)=>{const nf=x?x.axes.filter(a=>a.s<T).length:0,mn=x&&x.axes.length?Math.min(...x.axes.map(a=>a.s)):1;
+      return `<button class="slot" data-act="slot" data-i="${k}" aria-pressed="${k===ui.slot}"><span class="h">${hh(hrs[k])}:00</span><i style="background:${x?col(mn):"var(--grid)"}"></i><small style="color:${!x?"var(--mute)":nf?"var(--bad)":"var(--ok)"}">${!x?"–":nf?tx("{n} verletzt",{n:nf}):tx("alles ok")}</small></button>`}).join("")+`</div>`;
+  // Unter der Stundenleiste, damit die Leiste nicht springt, wenn die Liste je Stunde wechselt
+  const gl=e&&!p.gearOff?gearFor(p,H,W.A,e.i,e.u,e.hr):[];
+  if(gl.length)h+=`<div class="gear"><span class="gt">${tx("Mitnehmen")}</span>${gl.map(x=>x.no?`<span class="gi no" aria-label="${esc(tx("{n} nicht empfohlen",{n:x.g.n}))}"><s>${esc(x.g.n)}</s> <small>${esc(gName(x.no.k)+" "+fmtV(x.no.k,x.no.v))}</small></span>`
+    :`<span class="gi">${esc(x.g.n)}${x.h!=null?` <small>${tx("ab {h} Uhr",{h:hh(x.h)})}</small>`:""}${x.part?` <small>· ${tx("ab {h} Uhr",{h:hh(x.part.h)})} ${esc(gName(x.part.k)+" "+fmtV(x.part.k,x.part.v))}</small>`:""}</span>`).join("")}</div>`;
+  if(e){
+    const fails=e.axes.filter(a=>a.s<T).sort((a,b)=>a.s-b.s);
+    // Nur bei Überschreitung; sonst sagt das Radar genug
+    if(fails.length)h+=`<div class="card gap" style="padding:14px 16px"><div class="ct" style="font-size:13px;margin-bottom:6px">${tx("Schwellen verletzt")}</div>`+
+      fails.map(a=>`<div class="iss"><span><i style="background:${col(a.s)}"></i>${esc(KAT[a.c.k].s+" "+fmtV(a.c.k,a.v))}</span><span>${tx("Schwelle")} ${esc(thrText(a.c))}</span></div>`).join("")+
+      (trs.length?`<div class="ct" style="font-size:13px;margin:12px 0 6px">${tx("Änderungen in den nächsten {n} Std.",{n:p.ahead})}</div>`+
+        trs.map(([k,q])=>`<div class="iss"><span><b style="color:${q.up?"var(--ok)":"var(--bad)"};width:10px">${q.up?"▲":"▼"}</b>${esc((k==="wind"&&e.axes.find(a=>a.c.k==="wind").head?tx("Gegenwind"):KAT[k].s)+" "+(q.ign||fmtV(k,q.v)))}</span><span>${tx(q.up?"ab {h}:00 wieder im Rahmen":"ab {h}:00 verletzt",{h:hh(q.h)})}</span></div>`).join(""):"")+
+      (e.missing.length?`<div class="iss"><span style="color:var(--mute)">${tx("Keine Daten:")} ${esc(e.missing.map(c=>KAT[c.k].n).join(", "))}</span></div>`:"")+`</div>`;
+    h+=seasonNote(p,e,m);
+  }
+  h+=`<p class="status">${tx("Stand")} ${new Date(W.at).toLocaleString(LOC(),{dateStyle:"short",timeStyle:"short"})} · ${num(W.loc.lat,2)}, ${num(W.loc.lon,2)} · ${tx("Wetter:")} <a href="https://open-meteo.com/" style="text-decoration:underline">Open-Meteo.com</a> (CC BY 4.0, ${tx("Modelle u. a. DWD")})${loading?" · "+tx("lädt …"):""}</p>${loadErr&&errKey===W.key?`<p class="err">${esc(tx("Nicht aktualisiert ({e}).",{e:loadErr}))} <button class="link" data-act="reload">${tx("Erneut laden")}</button></p>`:""}`;
+  return h;
+}
+// ---- Ansicht: Woche ----
+// Ein Raster Tage × Stunden des Profils; Farbe = schlechteste Achse, Zahl = Anzahl verletzter Schwellen. Tipp öffnet die Stunde im Radar.
+function viewWoche(){
+  const p=prof();
+  let h=head(p,"",tx("Nächste Tage"));
+  if(!W)return h+`<p class="cd" style="margin-top:20px">${esc(loadingText())}</p>`;
+  const H=W.H,now=new Date(),hrs=slotHours(p,true,now),n=hrs.length,cols=`grid-template-columns:repeat(${n},minmax(0,1fr))`;
+  h+=`<div class="wcells wtop" style="${cols}" aria-hidden="true">${hrs.map((x,k)=>`<span>${n>9&&k%2?"":hh(x)}</span>`).join("")}</div>`;
+  for(let off=0;off<7;off++){
+    const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+off),m=effMonth(p,d,W.loc.lat);
+    const open0=off===0?slotHours(p,false,now):hrs;
+    const cells=hrs.map(hr=>{const u=Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate(),hr).getTime()/1000),i=idxAt(H,u);
+      if(i<0)return null;const e=evaluate(p,H,W.A,i,u,hr,m);
+      return {hr,past:!open0.includes(hr)||(off===0&&now.getHours()>p.hours.to),nf:e.axes.filter(a=>a.s<T).length,mn:e.axes.length?Math.min(...e.axes.map(a=>a.s)):1}});
+    if(cells.every(c=>!c))break;
+    // Tageswerte über die Profil-Stunden: Temperatur von–bis, Niederschlag, längste Strecke ohne Verletzung
+    let tl=Infinity,th=-Infinity,pr=0,best=null,run=null;
+    for(let hr=p.hours.from;hr<=p.hours.to;hr++){const i=idxAt(H,Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate(),hr).getTime()/1000));
+      if(i<0)continue;const t=H.temperature_2m[i];if(t!=null){tl=Math.min(tl,t);th=Math.max(th,t)}pr+=H.precipitation[i]||0}
+    for(const c of cells){if(c&&!c.past&&!c.nf){run=run?{a:run.a,b:c.hr,k:run.k+1}:{a:c.hr,b:c.hr,k:1};if(!best||run.k>best.k)best=run}else run=null}
+    const open=cells.filter(c=>c&&!c.past),allOk=open.length&&open.every(c=>!c.nf);
+    const verdict=!open.length?tx("vorbei"):allOk?tx("ganztags ok"):best?(best.a===best.b?tx("ok um {a} Uhr",{a:hh(best.a)}):tx("ok {a}–{b} Uhr",{a:hh(best.a),b:hh(best.b)})):tx("keine gute Zeit");
+    const dl=off===0?tx("Heute"):off===1?tx("Morgen"):LANG==="de"?d.toLocaleDateString("de-DE",{weekday:"short"}).replace(".","")+" "+d.getDate()+"."+(d.getMonth()+1)+".":dayName(d,{weekday:"short",day:"numeric",month:"numeric"});
+    h+=`<div class="wrow"><div class="wh"><b>${esc(dl)}</b><span>${Number.isFinite(tl)?tx("{a} bis {b} °C",{a:num(tl),b:num(th)})+" · "+num(pr,1)+" mm":""}</span>
+      <span style="color:${best?"var(--ok)":open.length?"var(--bad)":"var(--mute)"};font-weight:600">${verdict}</span></div>
+      <div class="wcells" style="${cols}">${cells.map(c=>!c?`<i class="wc none"></i>`
+        :`<button class="wc${c.past?" past":""}" data-act="wcell" data-d="${off}" data-h="${c.hr}" style="background:${col(c.mn)}" aria-label="${esc(dl+" "+tx("{h} Uhr",{h:hh(c.hr)})+": "+(c.nf?tx("{n} verletzt",{n:c.nf}):tx("alles ok")))}"${c.past?" disabled":""}>${c.nf||""}</button>`).join("")}</div></div>`;
+  }
+  return h+`<p class="status">${tx("Farbe: schlechteste Achse der Stunde · Zahl: verletzte Schwellen · Tippen öffnet die Stunde. Luftqualität gibt es nur für etwa 5 Tage.")}</p>`;
+}
+function seasonNote(p,e,m){
+  const real=x=>W.loc.lat<0&&p.season==="auto"?(x+6)%12:x;
+  const seasonal=p.crit.filter(c=>c.on&&c.months.some(x=>!x));
+  if(!seasonal.length)return "";
+  const act=seasonal.filter(c=>c.months[m]).map(c=>KAT[c.k].n);
+  const pz=seasonal.filter(c=>!c.months[m]).map(c=>{let n=1;while(n<12&&!c.months[(m+n)%12])n++;
+    return KAT[c.k].n+(p.season==="auto"&&n<12?" "+tx("bis {m}",{m:MONL[real((m+n)%12)]}):"")});
+  const parts=[];
+  if(act.length)parts.push(tx(act.length>1?"{x} werden bewertet":"{x} wird bewertet",{x:act.join(", ")}));
+  if(pz.length)parts.push(tx(pz.length>1?"{x} sind pausiert":"{x} ist pausiert",{x:pz.join(", ")}));
+  const ex=e.axes.filter(a=>a.exc).map(a=>tx("{n} trotz Pause gezeigt (Prognose {v})",{n:KAT[a.c.k].n,v:fmtV(a.c.k,a.v)}));
+  const s=SEA[seasonOf(m)];
+  return `<div class="info">${svg(seasonOf(m)===3?"snow":"sun",20,"currentColor")}<span>${esc(tx(p.season==="auto"?"{s}-Saison aktiv":"{s}-Saison von Hand gesetzt",{s}))}: ${esc(parts.join(", "))}.${ex.length?" "+esc(ex.join(", "))+".":""}</span></div>`;
+}
+// Amtliche Warnungen (DWD über Bright Sky); Farbe nach Stufe
+const LVL={minor:1,moderate:2,severe:3,extreme:4};
+const LVC={1:["#FFF6D6","#F2D27A","#F5C542","#4A2E00","#4A2E00"],2:["#FFEBD9","#F4B47C","#F08A24","#4A2200","#4A2200"],
+  3:["#FDE4E1","#F0A39C","#D92D20","#FFFFFF","#5A1410"],4:["#F2E6FA","#C9A2E8","#7A2DB5","#FFFFFF","#3B1060"]};
+function when(v){const d=new Date(v),n=new Date(),k=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
+  return (k===0?tx("heute"):k===1?tx("morgen"):d.toLocaleDateString(LOC(),{weekday:"short"}).replace(".",""))+" "+d.toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"})}
+function period(a){const now=Date.now(),on=Date.parse(a.onset),ex=a.expires?Date.parse(a.expires):null;
+  return on>now?(ex?tx("Ab {a} bis {b}",{a:when(a.onset),b:when(a.expires)}):tx("Ab {a}",{a:when(a.onset)})):ex?tx("Bis {b}",{b:when(a.expires)}):tx("Bis auf Weiteres")}
+const short=v=>{v=String(v||"").replace(/\s+/g," ").trim();return v.length>160?v.slice(0,157).replace(/\s\S*$/,"")+" …":v};
+// Bright Sky liefert jeden Text auf Deutsch und Englisch
+const al_=(a,f)=>a[f+"_"+LANG]||a[f+"_de"];
+function warnHTML(){
+  const al=W.alerts;
+  if(!al)return `<div class="warn none"><span>${tx("Amtliche Warnungen gerade nicht erreichbar.")}</span></div>`;
+  if(!al.location)return "";
+  const list=(al.alerts||[]).filter(a=>!a.expires||Date.parse(a.expires)>Date.now()).sort((a,b)=>(LVL[b.severity]||0)-(LVL[a.severity]||0));
+  if(!list.length)return "";
+  const a=list[0],L=LVL[a.severity]||1,[bg,bd,badge,bink,ink]=LVC[L];
+  const rest=list.slice(1);
+  return `<div class="warn" style="background:${bg};border-color:${bd};color:${ink}">
+    <div class="wt">${svg("warn",20,ink,2)}<span>${esc(al_(a,"headline")||al_(a,"event")||tx("Amtliche Warnung"))}</span><b class="lv" style="background:${badge};color:${bink}">${tx("Stufe {n}",{n:L})}</b></div>
+    <p>${esc(period(a))} · ${esc(short(al_(a,"description")))}</p>
+    ${ui.moreWarn&&rest.length?`<div class="more">${rest.map(r=>`<p><b>${esc(al_(r,"headline")||al_(r,"event"))}</b> (${tx("Stufe {n}",{n:LVL[r.severity]||1})})<br>${esc(period(r))} · ${esc(short(al_(r,"description")))}</p>`).join("")}</div>`:""}
+    <div class="wf"><span style="opacity:.85">${tx("Quelle: Deutscher Wetterdienst")}</span>${rest.length?`<button data-act="more" aria-expanded="${ui.moreWarn}">${ui.moreWarn?tx("weniger ‹"):tx("+{n} weitere ›",{n:rest.length})}</button>`:""}</div></div>`;
+}
+
+// ---- Ansicht: Profile ----
+const activeCount=p=>p.crit.filter(c=>c.on).length;
+const locName=p=>p.loc==="gps"?tx("Aktueller Standort"):(S.places.find(x=>x.id===p.loc)||{}).name||tx("Aktueller Standort");
+const SHARE=`<svg class="share" viewBox="0 0 14 17" aria-hidden="true"><path d="M7 1v10M3.5 4.5 7 1l3.5 3.5M4 7H1.5v9h11V7H10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function viewProfile(){
+  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  const base=location.origin+location.pathname;
+  return `<a class="back" href="#heute">${tx("‹ Radar")}</a><h1>${tx("Aktivitäten")}</h1>
+  <p class="sub">${tx("Jedes Profil hat eigene Achsen, Schwellen und Jahreszeiten. Das aktive Profil steuert das Radar.")}</p>
+  ${S.profiles.map(p=>`<button class="pcard" data-act="activate" data-id="${p.id}" aria-current="${p.id===S.active}">
+    <span class="icon-box">${svg(p.icon,22)}</span><span style="flex:1"><span class="t">${esc(p.name)}</span>
+    <span class="s">${p.id===S.active?tx("Aktiv")+" · ":""}${tx("{n} Kriterien",{n:activeCount(p)})} · ${esc(locName(p))}</span></span></button>`).join("")}
+  <div class="duo"><button class="btn2 dark" data-act="newp">${tx("Neues Profil")}</button><button class="btn2" data-act="tpl-open" aria-expanded="${ui.tplOpen}">${tx("Aus Vorlage")}</button></div>
+  ${ui.tplOpen?`<div class="card gap"><div class="ct">${tx("Vorlage wählen")}</div>${Object.entries(TPL).map(([k,q])=>`<button class="pcard" data-act="tpl" data-t="${k}"><span class="icon-box">${svg(q.icon,22)}</span><span class="t">${esc(q.name())}</span></button>`).join("")}</div>`:""}
+  <div class="card gap"><div class="ct">${tx("Zweiseitige Schwellen")}</div><p class="cd" style="font-size:13px;margin-top:6px">${tx("Manche Aktivitäten brauchen ein Fenster statt einer Grenze, etwa Segeln (Wind min 10, max 35 km/h). Stell dafür im Kriterium „Fenster (min–max)“ ein. Die Achse ist dann in der Mitte des Fensters perfekt.")}</p></div>
+  <a class="loccard gap" href="#pop"><span style="flex:1"><span class="t">${tx("Radar-Stil")}</span><span class="s">${esc(tx(POP[S.pop||0].n))} · ${tx("von flach bis plastisch")}</span></span><span style="font-size:13px;color:var(--accent);font-weight:500">${tx("Ändern ›")}</span></a>
+  <div class="card gap"><div class="ct">${tx("Farben")}</div>
+    <div class="seg" style="margin-top:10px">${Object.entries(PAL).map(([k,q])=>`<button data-act="pal" data-v="${k}" aria-pressed="${(S.pal||"std")===k}">${tx(q.short)}</button>`).join("")}</div>
+    <div class="gbar" style="margin-top:14px"></div>
+    <p class="cd" style="font-size:13px;margin-top:10px">${esc(tx(pal().d))} ${tx("Gilt für Radar, Balken und Markierungen.")}</p></div>
+  <div class="card gap" style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span><span class="ct">${tx("Legende unter dem Radar")}</span>
+    <span class="cd" style="display:block;font-size:13px;margin-top:2px">${tx("Erklärt Farben, Schwelle und Pfeile.")}</span></span>
+    <button class="tg" data-act="legend" aria-pressed="${!!S.legend}" aria-label="${tx("Legende unter dem Radar")}"></button></div>
+  <div class="card gap"><div class="ct">${tx("Sprache")} · Language</div>
+    <div class="seg" style="margin-top:10px">${[["auto",tx("Automatisch")],["de","Deutsch"],["en","English"]].map(([v,l])=>`<button data-act="lang" data-v="${v}" lang="${v==="auto"?LANG:v}" aria-pressed="${(S.lang||"auto")===v}">${l}</button>`).join("")}</div></div>
+  <div class="card gap"><div class="ct">${tx("Einstellungen mitnehmen")}</div>
+    <p class="cd" style="font-size:13px;margin-top:6px">${tx("Profile, Schwellen und Orte bleiben nur auf diesem Gerät. Mit einer Sicherung ziehen sie auf ein anderes Gerät oder vom Browser in die installierte App um.")}</p>
+    <div class="duo" style="margin-top:10px"><button class="btn2" data-act="export">${tx("Code kopieren")}</button><button class="btn2" data-act="import">${tx("Code einfügen")}</button></div>
+    <div class="duo" style="margin-top:10px"><button class="btn2" data-act="save-file">${tx("Datei sichern")}</button><button class="btn2" data-act="load-file">${tx("Datei laden")}</button></div>
+    <input type="file" id="bf" accept="application/json,.json" hidden>
+    ${ui.msg?`<p class="cd" role="status" style="margin-top:8px">${esc(ui.msg)}</p>`:""}</div>
+  <div class="card gap inst"><img src="icons/apple-touch-icon-180x180.png" alt=""><div>
+    <div class="ct">${tx("Als App auf den Startbildschirm")}</div>
+    ${standalone?`<p class="cd">${tx("Läuft bereits als App vom Startbildschirm.")}</p>`:deferred?`<p class="cd">${tx("Mit einem Tipp öffnen, ohne Browserleiste. Offline zeigt die App die zuletzt geladenen Daten.")}</p><button class="btn2 dark" style="margin-top:8px;padding:0 16px" data-act="install">${tx("Zum Startbildschirm hinzufügen")}</button>`
+    :IOS?`<ol><li>${tx("Diese Seite in <b>Safari</b> öffnen.")}</li><li>${tx("Unten auf <b>Teilen</b> {i} tippen, dann <b>Zum Home-Bildschirm</b>.",{i:SHARE})}</li><li>${tx("<b>Als Web-App öffnen</b> einschalten und <b>Hinzufügen</b> tippen.")}</li></ol><p class="cd" style="margin-top:6px">${tx("Die App startet mit eigenem Speicher. Eigene Einstellungen vorher sichern und in der App laden.")}</p><p class="cd" style="margin-top:6px">${tx("Startet die App trotzdem mit Safari-Leiste: Symbol löschen, in Safari genau {u} eingeben, laden und neu hinzufügen.",{u:`<b>${esc(base)}</b>`})}</p>`
+    :`<ul><li>${tx("<b>Android (Chrome):</b> Menü ⋮, dann <b>App installieren</b>.")}</li><li>${tx("<b>Computer (Chrome, Edge):</b> Installieren-Symbol rechts in der Adressleiste.")}</li><li>${tx("<b>Mac (Safari):</b> Menü <b>Ablage</b>, dann <b>Zum Dock hinzufügen</b>.")}</li></ul>`}
+  </div></div>`;
+}
+
+// ---- Ansicht: Schwellen ----
+function seasonChips(c,cur){return SEA.map((l,s)=>`<span class="${SEAM[s].some(m=>c.months[m])?"on":""} ${s===cur?"now":""}">${l}</span>`).join("")}
+function cmpOf(c){return KAT[c.k].labels||c.mode==="win"?tx("ab"):c.perf>c.thr?"≤":"≥"}
+function valInput(id,f,k,val,lbl=tx("Wert")){const K=KAT[k];return K.labels?`<select data-g="${f}" data-id="${id}" aria-label="${lbl}">${K.labels.map((l,i)=>i?`<option value="${i}"${i===val?" selected":""}>${l}</option>`:"").join("")}</select>`
+  :`<input class="gv" data-g="${f}" data-id="${id}" inputmode="decimal" value="${numIn(val,K.d)}" aria-label="${lbl}"><span class="gc">${esc(K.u)}</span>`}
+function notRow(p,g){const n=g.not;
+  return `<div><span class="gc" style="width:4.2em">${tx("nicht bei")}</span><select data-g="nk" data-id="${g.id}" aria-label="${tx("Nicht bei")}">
+    <option value="">–</option>${Object.keys(KAT).map(k=>`<option value="${k}"${n&&n.k===k?" selected":""}>${esc(KAT[k].n)}</option>`).join("")}</select>
+    ${n?`<span class="gc">${cmpOf(p.crit.find(x=>x.k===n.k))}</span>${valInput(g.id,"nv",n.k,n.val)}`:""}</div>`}
+function viewSchwellen(){
+  const p=prof(),lat=W&&W.key===locKey(p)?W.loc.lat:(S.places.find(x=>x.id===p.loc)||S.gps||FALLBACK).lat;
+  const m=effMonth(p,new Date(),lat),cs=seasonOf(m);
+  const mr=(a,b)=>MON[a]+"–"+MON[b],autoRange=lat<0?[mr(8,10),mr(11,1),mr(2,4),mr(5,7)][cs]:[mr(2,4),mr(5,7),mr(8,10),mr(11,1)][cs];
+  const hs=Array.from({length:24},(_,i)=>i);
+  const sel=(f,v,list)=>`<select data-hours="${f}" aria-label="${f==="from"?tx("Von"):f==="to"?tx("Bis"):tx("Abstand")}">${list.map(x=>`<option value="${x}"${x===v?" selected":""}>${f==="step"?tx("{n} Std.",{n:x}):hh(x)}</option>`).join("")}</select>`;
+  return `<a class="back" href="#profile">${tx("‹ Profile")}</a>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h1>${esc(p.name)}</h1><button class="link" data-act="rename">${tx("Umbenennen")}</button></div>
+  <p class="sub">${tx("Jede Achse reicht von extrem (Mitte) über die Schwelle (gestrichelter Kreis) bis perfekt (außen).")}</p>
+  <div class="lbl">${tx("Standort")}</div>
+  <a class="loccard" href="#ort">${svg(p.loc==="gps"?"gps":"pin",22)}<span style="flex:1"><span class="t">${esc(locName(p))}</span><span class="s">${p.loc==="gps"?tx("Folgt dem Handy (GPS)"):tx("Fester Ort statt aktuellem Standort")}</span></span><span style="font-size:13px;color:var(--accent);font-weight:500">${tx("Ändern ›")}</span></a>
+  <div class="lbl">${tx("Saison")}</div>
+  <div class="seg">${["auto",0,1,2,3].map(v=>`<button data-act="season" data-v="${v}" aria-pressed="${p.season===v}">${v==="auto"?tx("Auto"):SEA[v]}</button>`).join("")}</div>
+  <div style="font-size:12px;color:var(--mute);margin-top:6px">${p.season==="auto"?tx("Automatisch: {s} ({r}, {h})",{s:SEA[cs],r:autoRange,h:lat<0?tx("Südhalbkugel"):tx("Nordhalbkugel")}):tx("Von Hand gesetzt: {s}",{s:SEA[cs]})}</div>
+  <div class="lbl">${tx("Stunden im Radar")}</div>
+  <div class="card hours">${tx("Von {a} bis {b} Uhr, alle {c}",{a:sel("from",p.hours.from,hs),b:sel("to",p.hours.to,hs),c:sel("step",p.hours.step,[1,2,3])})}</div>
+  <div class="lbl">${tx("Änderungen ankündigen")}</div>
+  <div class="card hours" style="line-height:1.4">${tx("Pfeil am Radar, wenn eine Achse innerhalb von {s} die Schwelle kreuzt",{s:`<select data-ahead aria-label="${tx("Vorschau")}">${[0,1,2,3,4,6].map(x=>`<option value="${x}"${x===p.ahead?" selected":""}>${x?tx("{n} Std.",{n:x}):tx("– (aus)")}</option>`).join("")}</select>`})}</div>
+  <div class="lbl">${tx("Mitnehmen")}</div>
+  <div class="card" style="padding:6px 16px 12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 4px"><span class="ct">${tx("Liste im Radar zeigen")}</span>
+    <button class="tg" data-act="gear-on" aria-pressed="${!p.gearOff}" aria-label="${tx("Liste im Radar zeigen")}"></button></div>
+  ${p.gearOff?"":`<p class="cd" style="font-size:13px;margin:4px 0 4px">${tx("Erscheint unter dem Radar, sobald der Wert in der gewählten Stunde oder der Vorschau den Auslöser erreicht. Zum Vergleich steht die Schwelle des Kriteriums daneben.")}</p>
+  ${p.gear.map(g=>{const c=p.crit.find(x=>x.k===g.k);
+    return `<div class="grow"><div><input data-g="n" data-id="${g.id}" value="${esc(g.n)}" aria-label="${tx("Gegenstand")}" style="font-weight:600">
+      <button data-act="g-del" data-id="${g.id}" aria-label="${esc(tx("{n} entfernen",{n:g.n}))}">×</button></div><div>
+      <select data-g="k" data-id="${g.id}" aria-label="${tx("Kriterium")}">${Object.keys(KAT).map(k=>`<option value="${k}"${k===g.k?" selected":""}>${esc(KAT[k].n)}</option>`).join("")}</select>
+      <span class="gc">${cmpOf(c)}</span>${valInput(g.id,"val",g.k,g.val,tx("Auslöser"))}</div>
+      ${notRow(p,g)}
+      <small>${tx("Schwelle")} ${esc(thrText(c))}${c.on?"":" · "+tx("Kriterium aus, zählt trotzdem")}</small></div>`}).join("")}
+  <button class="dash" data-act="g-add">${tx("+ Gegenstand")}</button>`}</div>
+  <div class="lbl">${tx("Kriterien")}</div>
+  ${p.crit.map(c=>{const paused=c.on&&!c.months[m],dim=!c.on||paused,K=KAT[c.k];
+    const sub=!c.on?tx("Aus"):paused?tx("Pausiert · gilt nur {s}",{s:SEA.filter((_,s)=>SEAM[s].some(x=>c.months[x])).join(", ")}):c.k==="ptype"?tx("Aktiv · erscheint bei Schnee, Eis oder Hagel"):tx("Aktiv im Radar");
+    const name=c.k==="wind"&&c.wind.dir==="rel"?tx("Wind · nur Gegenwind"):c.k==="wind"&&c.wind.dir==="fix"?tx("Wind · feste Richtung"):K.n;
+    const ends=c.mode==="win"?`<span>${fmtV(c.k,c.extLo)}</span><b>${esc(thrText(c))}</b><span>${fmtV(c.k,c.extHi)}</span>`
+      :`<span>${tx("Extrem")} ${fmtV(c.k,c.ext)}</span><b>${tx("Schwelle")} ${thrText(c)}</b><span>${tx("Perfekt")} ${fmtV(c.k,c.perf)}</span>`;
+    return `<div class="crit${dim?" dim":""}"><div class="top"><span><a class="t" href="#k=${c.k}">${esc(name)}</a><span class="s" style="color:${dim?"var(--mute)":"var(--ok)"}">${sub}</span></span>
+      <button class="tg" data-act="toggle" data-k="${c.k}" aria-pressed="${c.on}" aria-label="${esc(K.n)}"></button></div>
+      <div class="gbar${c.mode==="win"?" win":""}"></div><div class="ends">${ends}</div>
+      <div class="chips">${seasonChips(c,cs)}</div></div>`}).join("")}
+  ${S.profiles.length>1?`<button class="dash danger" style="border-color:var(--bad)" data-act="delp">${esc(tx("Profil „{n}“ löschen",{n:p.name}))}</button>`:""}`;
+}
+
+// ---- Ansicht: Kriterium bearbeiten ----
+const dirName=deg=>DIRS[Math.round(((deg%360)+360)%360/45)%8][2];
+function validate(c){
+  const f=x=>Number.isFinite(x);
+  if(c.mode==="win"){if(![c.extLo,c.lo,c.hi,c.extHi].every(f))return tx("Bitte alle vier Werte eintragen.");
+    if(!(c.extLo<c.lo&&c.lo<c.hi&&c.hi<c.extHi))return tx("Reihenfolge nötig: Extrem unten < Schwelle min < Schwelle max < Extrem oben.");}
+  else{if(![c.ext,c.thr,c.perf].every(f))return tx("Bitte alle drei Werte eintragen.");
+    if(!((c.ext>c.thr&&c.thr>c.perf)||(c.ext<c.thr&&c.thr<c.perf)))return tx("Die Schwelle muss zwischen Extrem und Perfekt liegen.");}
+  if(!c.months.some(Boolean))return tx("Mindestens ein Monat muss ausgewählt sein.");
+  if(c.exc&&c.exc.on&&!f(c.exc.val))return tx("Bitte einen Wert für die Ausnahme eintragen.");
+  return "";
+}
+function compassInner(w){
+  const rel=w.dir==="rel",c=rel?0:w.fixDeg,s=w.sector;
+  const P=(a,r)=>(130+r*Math.sin(a*Math.PI/180)).toFixed(1)+" "+(145-r*Math.cos(a*Math.PI/180)).toFixed(1);
+  const large=2*s>180?1:0;
+  const arc=`M${P(c-s,100)} A100 100 0 ${large} 1 ${P(c+s,100)} L${P(c+s,50)} A50 50 0 ${large} 0 ${P(c-s,50)}Z`;
+  const H=a=>{const [x,y]=P(a,100).split(" ");return `<circle data-h="1" cx="${x}" cy="${y}" r="10" fill="#fff" stroke="#15191E" stroke-width="2" style="cursor:grab"/>`};
+  const lab=(x,y,t,fill="var(--mute)",wt=400)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="12" font-weight="${wt}" fill="${fill}">${t}</text>`;
+  const labels=rel?lab(130,16,tx("Gegenwind · zählt"),"var(--bad)",600)+lab(130,282,tx("Rückenwind · ignoriert"))+lab(14,149,tx("Seite"))+lab(246,149,tx("Seite"))
+    :lab(130,34,DIRS[0][0],"var(--ink)",600)+lab(130,268,DIRS[4][0])+lab(20,149,DIRS[6][0])+lab(240,149,DIRS[2][0])+lab(130,16,tx("Wind aus {d} zählt",{d:dirName(c)}),"var(--bad)",600);
+  const center=rel?`<path d="M130 158V128M121 137l9-9 9 9" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>${lab(130,176,tx("Fahrtrichtung")).replace('font-size="12"','font-size="10"')}`
+    :`<path d="M${P(c,44)}L${P(c+150,20)}L${P(c-150,20)}Z" fill="var(--bad)" opacity=".8"/>`;
+  return `<defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(226,75,74,.55)"/><stop offset=".5" stop-color="rgba(239,159,39,.4)"/><stop offset="1" stop-color="rgba(226,75,74,.55)"/></linearGradient></defs>
+    <circle cx="130" cy="145" r="75" fill="none" stroke="var(--sep)" stroke-width="50"/>
+    <path d="${arc}" fill="url(#cg)" ${rel?"":'style="cursor:move"'}/>
+    <circle cx="130" cy="145" r="50" fill="var(--card)"/>${center}${labels}${H(c-s)}${H(c+s)}`;
+}
+const sectorCap=w=>tx(w.dir==="rel"?"Sektor: ±{n}° um die Fahrtrichtung":"Sektor: ±{n}° um die Windrichtung",{n:w.sector});
+function viewKriterium(){
+  const p=prof(),D=ui.draft,K=KAT[D.k],isPT=!!K.labels,win=D.mode==="win";
+  const up=D.mode==="lim"?D.perf<D.thr:true;
+  const inp=(f,label,strong)=>{const v=D[f];
+    if(isPT)return `<label class="${strong?"strong":""}">${label}<select class="field${strong?" strong":""}" data-f="${f}">${PT.map((q,i)=>`<option value="${i}"${i===v?" selected":""}>${q}</option>`).join("")}</select></label>`;
+    return `<label class="${strong?"strong":""}">${label}<input class="field${strong?" strong":""}" data-f="${f}" inputmode="decimal" value="${Number.isFinite(v)?numIn(v,K.d):""}"></label>`};
+  let h=`<a class="back" href="#schwellen">‹ ${esc(p.name)}</a>
+  <div style="display:flex;justify-content:space-between;align-items:center"><h1>${esc(K.n)}</h1><button class="tg" data-act="d-on" aria-pressed="${D.on}" aria-label="${esc(K.n)}"></button></div>`;
+  if(D.k==="wind"&&D.mode==="lim")h+=`<div style="font-size:13px;color:var(--mute);margin-top:4px">${tx("Schwelle:")} ${D.wind.dir==="rel"?tx("Gegenwind")+" ":""}${thrText(D)}</div>`;
+  h+=`<div class="card" style="margin-top:16px"><div class="ct">${tx("Achsenskalierung")}</div>
+    <div class="cd">${tx("Die Schwelle liegt immer auf dem gestrichelten Innenkreis.")} ${win?tx("Perfekt ist die Mitte des Fensters")+(Number.isFinite(D.lo+D.hi)?` (${fmtV(D.k,(D.lo+D.hi)/2)})`:"")+".":tx("Perfekt und Extrem legen fest, wie weit die Achse nach außen und innen reicht.")}</div>
+    ${win?`<div class="scale win"><span style="left:0"></span><span class="big" style="left:20%"></span><span class="big" style="left:80%"></span><span style="left:100%"></span><em style="left:20%">min</em><em style="left:80%">max</em></div>
+      <div class="inputs four">${inp("extLo",tx("Extrem unten"))}${inp("extHi",tx("Extrem oben"))}${inp("lo",tx("Schwelle (min)"),1)}${inp("hi",tx("Schwelle (max)"),1)}</div>`
+    :`<div class="scale"><span style="left:0"></span><span class="big" style="left:60%"></span><span style="left:100%"></span><em style="left:60%">${tx("Schwelle")}</em></div>
+      <div class="inputs">${inp("ext",tx("Extrem (Mitte)"))}${inp("thr",tx("Schwelle")+` (${up?"max":"min"})`,1)}${inp("perf",tx("Perfekt (außen)"))}</div>`}
+    ${isPT?"":`<div class="seg" style="margin-top:12px"><button data-act="d-mode" data-v="lim" aria-pressed="${!win}">${up?tx("Obergrenze"):tx("Untergrenze")}</button><button data-act="d-mode" data-v="win" aria-pressed="${win}">${tx("Fenster (min–max)")}</button></div>`}
+  </div>`;
+  if(D.k==="wind"){
+    const w=D.wind;
+    h+=`<div class="card"><div class="ct">${tx("Windrichtung")}</div><div style="margin-top:8px">
+      ${[["all","Alle Richtungen","Nur die Windstärke zählt"],["rel","Relativ zur Fahrtrichtung","Z. B. nur Gegenwind, Rückenwind stört nicht"],["fix","Feste Himmelsrichtung","Z. B. Ostwind am Grat oder ablandiger Wind am See"]]
+        .map(([v,a,b])=>`<label class="opt"><input type="radio" name="dir" value="${v}"${w.dir===v?" checked":""}><span><b>${tx(a)}</b><small>${tx(b)}</small></span></label>`).join("")}</div>
+      ${w.dir==="all"?"":`<svg id="cmp" viewBox="0 0 260 290" role="img" aria-label="${tx("Sektor")} ±${w.sector}°">${compassInner(w)}</svg>
+        <label style="display:block;font-size:12px;color:var(--mute);text-align:center;margin-top:8px"><span id="cmpCap">${sectorCap(w)}</span> · ${tx("Griffe ziehen")}
+        <input type="range" min="10" max="170" step="1" value="${w.sector}" data-f="sector" aria-label="${tx("Sektor in Grad")}"></label>
+        ${w.dir==="fix"?`<div class="dirs" aria-label="${tx("Windrichtung, aus der der Wind zählt")}">${DIRS.map(([k,deg])=>`<button data-act="hdg" data-deg="${deg}" aria-pressed="${w.fixDeg===deg}">${k}</button>`).join("")}</div>`:""}`}
+    </div>`;
+    if(w.dir==="rel"){
+      const q=ui.trip===0?w.hin:w.rueck,hs=Array.from({length:24},(_,i)=>i);
+      const sl=f=>`<select data-trip="${f}" aria-label="${f==="from"?tx("Von"):tx("Bis")}">${hs.map(x=>`<option value="${x}"${x===q[f]?" selected":""}>${hh(x)}</option>`).join("")}</select>`;
+      h+=`<div class="card"><div class="ct">${tx("Fahrtrichtung")}</div>
+        <div class="seg" style="margin-top:10px"><button data-act="trip" data-v="0" aria-pressed="${ui.trip===0}">${tx("Hinweg {a}–{b} Uhr",{a:hh(w.hin.from),b:hh(w.hin.to)})}</button><button data-act="trip" data-v="1" aria-pressed="${ui.trip===1}">${tx("Rückweg {a}–{b} Uhr",{a:hh(w.rueck.from),b:hh(w.rueck.to)})}</button></div>
+        <div class="hours" style="margin-top:12px">${tx("Von {a} bis {b} Uhr",{a:sl("from"),b:sl("to")})}</div>
+        ${ui.trip===0?`<div class="dirs" aria-label="${tx("Richtung des Hinwegs")}">${DIRS.map(([k,deg])=>`<button data-act="hdg" data-deg="${deg}" aria-pressed="${w.hin.deg===deg}">${k}</button>`).join("")}</div>`:""}
+        <div style="font-size:13px;line-height:1.5;margin-top:10px;color:var(--seg-ink)">${tx("Hinweg: Richtung {a}. Der Rückweg nutzt automatisch die Gegenrichtung ({b}). Außerhalb dieser Zeiten zählt die volle Windstärke.",{a:dirName(w.hin.deg),b:dirName(w.hin.deg+180)})}</div></div>`;
+    }
+    if(w.dir!=="all")h+=`<div class="card" style="padding:4px 16px">
+      <div class="row"><span><b>${tx("Nur Gegenwind-Anteil zählen")}</b><small>${tx("20 km/h schräg von vorn (45°) zählen als 14 km/h")}</small></span><button class="tg" data-act="d-comp" aria-pressed="${w.comp}" aria-label="${tx("Nur Gegenwind-Anteil zählen")}"></button></div>
+      <div class="row"><span><b>${tx("Gleiche Regel für Böen")}</b><small>${tx("Seitliche Böen bleiben sonst kritisch")}</small></span><button class="tg" data-act="d-gusts" aria-pressed="${w.gusts}" aria-label="${tx("Gleiche Regel für Böen")}"></button></div></div>`;
+  }
+  const allYear=D.months.every(Boolean);
+  h+=`<div class="card"><div class="ct">${tx("Gültigkeit")}</div><div class="cd">${tx("Außerhalb dieser Monate wird die Achse ausgeblendet.")}</div>
+    <div class="sea">${SEA.map((l,s)=>`<button data-act="d-sea" data-s="${s}" aria-pressed="${SEAM[s].every(m=>D.months[m])}">${l}</button>`).join("")}</div>
+    <div class="mons">${MON.map((l,m)=>`<button data-act="d-mon" data-m="${m}" aria-pressed="${D.months[m]}">${l}</button>`).join("")}</div>
+    ${!allYear&&D.mode==="lim"?`<div class="exc"><span>${tx("Ausnahme: trotzdem zeigen, wenn die Prognose {n} {c} {i} meldet",{n:esc(K.s),c:up?"≥":"≤",i:`<input data-f="excv" inputmode="decimal" value="${D.exc?numIn(D.exc.val,K.d):numIn(D.thr,K.d)}" aria-label="${tx("Grenzwert für die Ausnahme")}">`})}</span><button class="tg" data-act="d-exc" aria-pressed="${!!(D.exc&&D.exc.on)}" aria-label="${tx("Ausnahme")}"></button></div>`:""}
+  </div>
+  ${ui.err?`<p class="err" role="alert">${esc(ui.err)}</p>`:""}
+  <button class="btn" data-act="save-k">${tx("Speichern")}</button>`;
+  return h;
+}
+
+// ---- Ansicht: Standort ----
+function resultsHTML(){return ui.results.map((r,i)=>`<button data-act="pick" data-i="${i}">${esc(r.name)} <small>${esc([r.admin1,r.country].filter(Boolean).join(", "))}</small></button>`).join("")}
+function viewOrt(){
+  const p=prof();
+  const row=(id,icon,a,b,del)=>`<label class="place${ui.ortSel===id?" sel":""}"><input type="radio" name="loc" value="${id}"${ui.ortSel===id?" checked":""}>${svg(icon,22,icon==="gps"?"var(--accent)":"currentColor")}<span><span class="t">${esc(a)}</span><span class="s">${esc(b)}</span></span>${del?`<button type="button" data-act="delplace" data-id="${id}" aria-label="${esc(tx("{n} löschen",{n:a}))}">×</button>`:""}</label>`;
+  const others=S.profiles.filter(x=>x.id!==p.id);
+  return `<a class="back" href="#${ui.ortBack}">‹ ${ui.ortBack==="heute"?"Radar":ui.ortBack==="woche"?tx("Woche"):esc(p.name)}</a><h1>${tx("Standort")}</h1>
+  <p class="sub">${tx("Für welchen Ort soll dieses Profil das Radar berechnen?")}</p>
+  <div class="search">${svg("search",18,"var(--mute)")}<input id="q" type="search" placeholder="${tx("Ort, Adresse oder Gipfel suchen")}" autocomplete="off" aria-label="${tx("Ort suchen")}"></div>
+  <div class="res" id="res">${resultsHTML()}</div>
+  <div class="lbl">${tx("Ort für dieses Profil")}</div>
+  <div class="places">${row("gps","gps",tx("Aktueller Standort"),tx("Folgt dem Handy (GPS)"))}${S.places.map(pl=>row(pl.id,placeIcon(pl.name),pl.name,pl.sub==="@gps"?tx("Gespeicherte GPS-Position"):pl.sub||num(pl.lat,3)+", "+num(pl.lon,3),!S.profiles.some(x=>x.loc===pl.id&&x.id!==p.id))).join("")}</div>
+  <button class="dash" data-act="savegps">${tx("+ Aktuelle Position als Ort speichern")}</button>
+  ${others.length?`<div class="lbl">${tx("Andere Profile")}</div><div class="card" style="padding:4px 16px">${others.map(x=>`<div class="kv"><span>${esc(x.name)}</span><span>${esc(locName(x))}</span></div>`).join("")}</div>`:""}
+  <div class="info">${svg("info",20)}<span>${tx("Die automatische Saison richtet sich nach dem gewählten Ort, also auch nach Nord- oder Südhalbkugel.")}</span></div>
+  ${ui.msg?`<p class="err" role="status">${esc(ui.msg)}</p>`:""}
+  <button class="btn" data-act="ok-ort">${tx("Übernehmen")}</button>`;
+}
+
+// ---- Rendern ----
+// ---- Ansicht: Plastik-Stufen zum Vergleichen (#pop) ----
+const SAMPLE=[{t:"08:00 · 3 rot",v:{wind:8,gusts:18,rain:0,feel:-6,ice:60,vis:.6,aqi:55},tr:{wind:[30,10],feel:[-2,10]}},{t:"14:00 · alles ok",v:{wind:16,gusts:30,rain:0,feel:3,ice:5,vis:10,aqi:40}}];
+function viewPop(){
+  const base=TPL.fahrrad.crit(),smp=SAMPLE[ui.sample||0];
+  const ax=Object.entries(smp.v).map(([k,v])=>{const c=base.find(x=>x.k===k);return {c,v,s:scale(c,v)}}),tr={};
+  for(const [k,[v,h]] of Object.entries(smp.tr||{})){const s=scale(base.find(x=>x.k===k),v);tr[k]={up:s>=T,h,v,s}}
+  const Wd=Math.min(document.documentElement.clientWidth,480);
+  return `<a class="back" href="#heute">${tx("‹ Radar")}</a><h1>${tx("Radar-Stil")}</h1>
+  <p class="sub">${tx("Dieselben Beispielwerte in sechs Stilen, von flach bis stark plastisch. Tippe auf „Diesen Stil nehmen“, dann zeigt das Radar ihn.")}</p>
+  <div class="seg">${SAMPLE.map((x,i)=>`<button data-act="sample" data-i="${i}" aria-pressed="${(ui.sample||0)===i}">${tx(x.t)}</button>`).join("")}</div>
+  ${POP.map((q,i)=>`<div class="lbl" style="font-size:15px;color:var(--ink);margin-top:28px">${i+1}. ${tx(q.n)}${(S.pop||0)===i?` <span style="color:var(--ok);font-size:12px">· ${tx("aktiv")}</span>`:""}</div>
+    <div class="cd" style="font-size:13px">${tx(q.d)}</div>${radarHTML(ax,Wd,i,tr)}
+    <button class="btn2${(S.pop||0)===i?"":" dark"}" style="width:100%;margin-top:4px" data-act="setpop" data-i="${i}"${(S.pop||0)===i?" disabled":""}>${(S.pop||0)===i?tx("Aktiver Stil"):tx("Diesen Stil nehmen")}</button>`).join("")}`;
+}
+const RENDER={heute:viewHeute,woche:viewWoche,profile:viewProfile,schwellen:viewSchwellen,k:viewKriterium,ort:viewOrt,pop:viewPop};
+function render(){
+  if(dataView()){const key=locKey(prof());
+    // Daten eines anderen Orts nie zeigen, auch nicht während ein Laden noch läuft
+    if(W&&W.key!==key)W=null;
+    if(!W&&loadKey!==key&&(!loadErr||errKey!==key)){load();return}}
+  document.documentElement.dataset.pal=S.pal||"std";
+  // Neu zeichnen ersetzt die Stundenleiste: deren Scroll-Position behalten, damit die Orientierung nicht verloren geht
+  const sl=document.querySelector("#app .slots")?.scrollLeft||0;
+  $("app").innerHTML=RENDER[cur.v]();
+  const ns=document.querySelector("#app .slots");
+  if(ns&&sl)ns.scrollLeft=sl;
+  else if(ns){const a=ns.querySelector("[aria-pressed=true]");if(a)ns.scrollLeft=a.offsetLeft-ns.offsetLeft-8}  // erstes Zeichnen: gewählte Stunde sichtbar
+  const tab=cur.v==="k"||cur.v==="ort"?"schwellen":cur.v==="pop"?"profile":cur.v;
+  document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.tab===tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+}
+let rz=0;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(cur.v==="heute"||cur.v==="woche"||cur.v==="pop")render()},150)});
+// Tipp auf den Tab „Radar“ führt immer zum heutigen Tag zurück
+document.querySelector('nav a[data-tab="heute"]').addEventListener("click",()=>{if(ui.day){ui.day=0;ui.slot=null;if(cur.v==="heute")render()}});
+
+// ---- Export/Import (Code = Base64 des JSON) ----
+const b64e=s=>{let b="";for(const x of new TextEncoder().encode(s))b+=String.fromCharCode(x);return btoa(b)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+
+// ---- Eingaben ----
+function setActive(id){S.active=id;save();ui.slot=null}
+// Übernimmt eine Sicherung (Code oder Datei); false, wenn abgebrochen
+function restore(o){
+  if(o){delete o.app}
+  let n=null;try{if(valid(o))n=repair(o)}catch(err){}
+  if(!n){ui.msg=tx("Die Sicherung ist ungültig.");return true}
+  if(!confirm(tx("Alle Profile, Schwellen und Orte auf diesem Gerät ersetzen?")))return false;
+  S=n;save();setLang();W=null;loadErr="";errKey=null;ui.slot=null;ui.msg=tx("Einstellungen übernommen.");return true;
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const act=b.dataset.act,p=prof(),D=ui.draft;
+  switch(act){
+    case"reload":loadErr="";if(!W)render();load();return;
+    case"slot":{const prev=ui.rs;ui.slot=+b.dataset.i;render();animRadar(prev,ui.rs);return}
+    case"more":ui.moreWarn=!ui.moreWarn;break;
+    case"sample":ui.sample=+b.dataset.i;break;
+    case"setpop":S.pop=+b.dataset.i;save();break;
+    case"legend":S.legend=!S.legend;save();break;
+    case"today":ui.day=0;ui.slot=null;break;
+    case"wcell":ui.day=+b.dataset.d;ui.pickHr=+b.dataset.h;ui.slot=null;location.hash="#heute";return;
+    case"pal":S.pal=b.dataset.v;save();break;
+    case"lang":S.lang=b.dataset.v==="auto"?undefined:b.dataset.v;save();setLang();ui.msg="";break;
+    case"activate":setActive(b.dataset.id);location.hash="#heute";return;
+    case"tpl-open":ui.tplOpen=!ui.tplOpen;break;
+    case"newp":case"tpl":{
+      const k=act==="tpl"?b.dataset.t:"fahrrad",name=prompt(tx("Name des Profils:"),act==="tpl"?TPL[k].name():tx("Neues Profil"));
+      if(!name||!name.trim())return;
+      const np=mkProfile(k,uid(),name.trim());
+      if(act==="newp"){np.icon="dot";np.crit.forEach(c=>c.on=false);np.gear=[]}  // leer beginnen: alle Kriterien aus
+      S.profiles.push(np);ui.tplOpen=false;setActive(np.id);location.hash="#schwellen";return}
+    case"rename":{const n=prompt(tx("Neuer Name:"),p.name);if(n&&n.trim()){p.name=n.trim();save()}break}
+    case"delp":if(!confirm(tx("Profil „{n}“ löschen?",{n:p.name})))return;S.profiles=S.profiles.filter(x=>x!==p);setActive(S.profiles[0].id);location.hash="#profile";return;
+    case"gear-on":p.gearOff=!p.gearOff;save();break;
+    case"g-add":p.gear.push(G(tx("Neuer Gegenstand"),"feel",5));save();break;
+    case"g-del":p.gear=p.gear.filter(g=>g.id!==b.dataset.id);save();break;
+    case"toggle":{const c=p.crit.find(x=>x.k===b.dataset.k);c.on=!c.on;save();break}
+    case"season":p.season=b.dataset.v==="auto"?"auto":+b.dataset.v;save();ui.slot=null;break;
+    case"d-on":D.on=!D.on;break;
+    case"d-mode":if(b.dataset.v==="win"&&D.mode!=="win"){
+        const lo=Math.min(D.perf,D.thr),hi=Math.max(D.perf,D.thr),r=hi-lo||1;
+        if(D.lo==null){D.lo=lo;D.hi=hi;D.extLo=lo-r;D.extHi=hi+r}}
+      D.mode=b.dataset.v;break;
+    case"d-sea":{const s=+b.dataset.s,on=!SEAM[s].every(m=>D.months[m]);SEAM[s].forEach(m=>D.months[m]=on);break}
+    case"d-mon":D.months[+b.dataset.m]=!D.months[+b.dataset.m];break;
+    case"d-exc":D.exc={on:!(D.exc&&D.exc.on),val:D.exc?D.exc.val:D.thr};break;
+    case"d-comp":D.wind.comp=!D.wind.comp;break;
+    case"d-gusts":D.wind.gusts=!D.wind.gusts;break;
+    case"trip":ui.trip=+b.dataset.v;break;
+    case"hdg":if(D.wind.dir==="fix")D.wind.fixDeg=+b.dataset.deg;else D.wind.hin.deg=+b.dataset.deg;break;
+    case"save-k":{ui.err=validate(D);if(ui.err)break;
+      const i=p.crit.findIndex(c=>c.k===D.k);p.crit[i]=clone(D);save();ui.slot=null;location.hash="#schwellen";return}
+    case"pick":{const r=ui.results[+b.dataset.i];
+      let pl=S.places.find(x=>x.lat===+r.latitude.toFixed(3)&&x.lon===+r.longitude.toFixed(3));
+      if(!pl){pl={id:uid(),name:r.name,sub:[r.admin1,r.country].filter(Boolean).join(", "),lat:+r.latitude.toFixed(3),lon:+r.longitude.toFixed(3)};S.places.push(pl);save()}
+      ui.ortSel=pl.id;ui.results=[];break}
+    case"delplace":e.preventDefault();S.places=S.places.filter(x=>x.id!==b.dataset.id);if(ui.ortSel===b.dataset.id)ui.ortSel="gps";if(p.loc===b.dataset.id)p.loc="gps";save();break;
+    case"savegps":{ui.msg=tx("Position wird bestimmt …");render();
+      try{const c=await gps();const n=prompt(tx("Name für diesen Ort (z. B. Zuhause, Arbeit):"),tx("Zuhause"));
+        if(!n||!n.trim()){ui.msg="";break}
+        const pl={id:uid(),name:n.trim(),sub:"@gps",lat:c.lat,lon:c.lon};S.places.push(pl);save();ui.ortSel=pl.id;ui.msg=""}
+      catch(err){ui.msg=tx("Position nicht verfügbar. Standortfreigabe für diese Seite erlauben oder Ort suchen.")}
+      break}
+    case"ok-ort":p.loc=ui.ortSel;save();ui.msg="";loadErr="";location.hash="#"+ui.ortBack;return;
+    case"export":{const code="N2B1:"+b64e(JSON.stringify(S));
+      try{await navigator.clipboard.writeText(code);ui.msg=tx("Code kopiert. Auf dem anderen Gerät „Code einfügen“ wählen.")}
+      catch(err){prompt(tx("Diesen Code kopieren:"),code);ui.msg=""}break}
+    case"import":{const c=prompt(tx("Export-Code einfügen:"));if(!c)return;
+      let o=null;try{o=JSON.parse(b64d(c.trim().replace(/^N2B1:/,"")))}catch(err){}
+      if(!restore(o))return;break}
+    // Sicherung als Datei: geht auch ohne Zwischenablage (über http im Heimnetz) und überlebt das Neuinstallieren
+    case"save-file":{const a=document.createElement("a"),d=new Date();
+      a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"nice2bike",...S},null,1)],{type:"application/json"}));
+      a.download=`nice2bike-${d.getFullYear()}-${hh(d.getMonth()+1)}-${hh(d.getDate())}.json`;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),1000);ui.msg=tx("Sicherung gespeichert (Downloads).");break}
+    case"load-file":$("bf").value="";$("bf").click();return;
+    case"install":if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;break;
+    default:return;
+  }
+  render();
+});
+document.addEventListener("change",async e=>{
+  const t=e.target,p=prof(),D=ui.draft;
+  if(t.id==="bf"){const f=t.files[0];if(!f)return;let o=null;try{o=JSON.parse(await f.text())}catch(err){}
+    if(restore(o))render();return}
+  if(t.dataset.g){const g=p.gear.find(x=>x.id===t.dataset.id);if(!g)return;
+    if(t.dataset.g==="n"){if(t.value.trim())g.n=t.value.trim()}
+    else if(t.dataset.g==="nk"){if(!t.value)g.not=null;else{const c=p.crit.find(x=>x.k===t.value);g.not={k:t.value,val:KAT[t.value].labels?3:c.mode==="win"?c.lo:c.thr}}}
+    else if(t.dataset.g==="nv"){const v=parseNum(t.value);if(Number.isFinite(v)&&g.not)g.not.val=v}
+    else if(t.dataset.g==="k"){g.k=t.value;const c=p.crit.find(x=>x.k===g.k);g.val=KAT[g.k].labels?3:c.mode==="win"?c.lo:c.thr}
+    else{const v=parseNum(t.value);if(Number.isFinite(v))g.val=v}
+    save();render();return}
+  if(t.hasAttribute("data-ahead")){p.ahead=+t.value;save();render();return}
+  if(t.dataset.hours){const f=t.dataset.hours,o={...p.hours,[f]:+t.value};
+    if(o.from>o.to){if(f==="from")o.to=o.from;else o.from=o.to}
+    p.hours=o;save();ui.slot=null;render();return}
+  if(t.dataset.trip){const w=ui.trip===0?D.wind.hin:D.wind.rueck;w[t.dataset.trip]=+t.value;
+    if(w.from>w.to){if(t.dataset.trip==="from")w.to=w.from;else w.from=w.to}render();return}
+  if(t.name==="dir"){D.wind.dir=t.value;render();return}
+  if(t.name==="loc"){ui.ortSel=t.value;render();return}
+  if(t.dataset.f&&D){const f=t.dataset.f,v=parseNum(t.value);
+    if(f==="sector")return;
+    if(f==="excv"){if(Number.isFinite(v))D.exc={on:D.exc?D.exc.on:true,val:v};render();return}
+    D[f]=v;ui.err="";render();}
+});
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.f==="sector"){ui.draft.wind.sector=+t.value;updCompass();return}
+  if(t.id==="q"){clearTimeout(qT);const q=t.value.trim();if(q.length<2){ui.results=[];$("res").innerHTML="";return}
+    const show=f=>{const el=$("res");if(el&&$("q")&&$("q").value.trim()===q)f(el)};
+    qT=setTimeout(async()=>{try{const r=await fetch("https://geocoding-api.open-meteo.com/v1/search?count=8&format=json&language="+LANG+"&name="+encodeURIComponent(q)).then(r=>r.json());
+      show(el=>{ui.results=r.results||[];el.innerHTML=ui.results.length?resultsHTML():`<p class="cd" style="padding:6px 2px">${tx("Nichts gefunden.")}</p>`})}
+      catch(err){show(el=>el.innerHTML=`<p class="err">${tx("Suche nicht erreichbar.")}</p>`)}},350)}
+});
+let qT=0;
+// Kompass: Griffe ändern den Sektor, bei fester Richtung dreht Ziehen am Sektor die Richtung
+function updCompass(){const w=ui.draft.wind,el=$("cmp");if(!el)return;el.innerHTML=compassInner(w);el.setAttribute("aria-label",tx("Sektor")+" ±"+w.sector+"°");
+  $("cmpCap").textContent=sectorCap(w);
+  const r=document.querySelector('[data-f="sector"]');if(r)r.value=w.sector;
+  if(w.dir==="fix")document.querySelectorAll(".dirs [data-deg]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.deg===w.fixDeg))}
+let drag=null;
+const angAt=(el,e)=>{const r=el.getBoundingClientRect(),k=260/r.width,x=(e.clientX-r.left)*k-130,y=(e.clientY-r.top)*k-145;
+  return {a:(Math.atan2(x,-y)*180/Math.PI+360)%360,r:Math.hypot(x,y)}};
+document.addEventListener("pointerdown",e=>{const el=e.target.closest("#cmp");if(!el)return;
+  const w=ui.draft.wind,{r}=angAt(el,e);
+  if(e.target.closest("[data-h]"))drag="h";else if(w.dir==="fix"&&r>=45&&r<=105)drag="c";else return;
+  el.setPointerCapture(e.pointerId);e.preventDefault()});
+document.addEventListener("pointermove",e=>{if(!drag)return;const el=$("cmp");if(!el)return;
+  const w=ui.draft.wind,{a}=angAt(el,e);
+  if(drag==="h")w.sector=clamp(Math.round(angDiff(a,w.dir==="rel"?0:w.fixDeg)),10,170);
+  else w.fixDeg=Math.round(a/5)*5%360;
+  updCompass()});
+document.addEventListener("pointerup",()=>{drag=null});
+document.addEventListener("pointercancel",()=>{drag=null});
+
+// ---- Installation als App ----
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let deferred=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(cur.v==="profile")render()});
+addEventListener("appinstalled",()=>{deferred=null;if(cur.v==="profile")render()});
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+enter(null);render();
+}
+</script>
+</body>
+</html>
