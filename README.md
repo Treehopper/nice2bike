@@ -4,7 +4,7 @@ Weather app for cycling and hiking. For each hour it shows a radar chart of your
 
 ## Use it
 
-Planned address: <https://www.hohenegger.eu/nice2bike/> (not deployed yet).
+Live: <https://www.hohenegger.eu/nice2bike/>
 
 - **Radar** (tab; the title shows Heute, Morgen or the weekday): radar for the selected hour, official DWD warnings, hour selector (past hours are hidden; the running step stays), list of violated thresholds, season note. After the last hour of the day it switches to tomorrow.
   - **Mitnehmen:** per-profile list of things to take (gloves ≤ 5 °C, scarf ≤ 3 °C, hat ≤ 3 °C felt temperature, rain jacket; for hiking umbrella, hat, gloves, sun cream). An item shows up as soon as its criterion reaches the item's trigger value in the selected hour or within the look-ahead ("ab 17 Uhr"). Edit the list on *Schwellen*: name, criterion and trigger value; the criterion's threshold is shown for comparison. It counts even if the criterion is switched off on the radar. Each item can have an exclusion ("nicht bei"): the umbrella is not recommended with gusts from 45 km/h, the rain jacket (from 1 mm/h) not from 18 °C air temperature, and shows up crossed out with the gust speed instead.
