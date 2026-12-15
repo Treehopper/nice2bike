@@ -17,7 +17,7 @@ Live: <https://www.hohenegger.eu/nice2bike/>
 
 ### Install as an app
 
-The page is a PWA. The *Profile* tab shows how to add it to the home screen. Installed, it opens without browser controls and shows the last loaded forecast when offline.
+The page is a PWA. Opened in the phone's browser, the *Radar* tab shows the install steps at the top (*Später* hides them until the next start; they stay when GPS fails). The *Profile* tab has the full help. Installed, it gets the location reliably, opens without browser controls and shows the last loaded forecast when offline.
 
 All settings are stored only in the browser (`localStorage`). On the iPhone the installed app has its own storage, separate from Safari, and deleting the icon deletes it. To move settings to the app or another device, use the *Profile* tab:
 
@@ -51,7 +51,7 @@ All of them send permissive CORS headers, so the page can call them directly fro
 
 ### Derived values
 
-- **Precipitation type** is shown on the radar only when it reports more than rain (snow, sleet, freezing rain, hail), violates its threshold or crosses it within the look-ahead. Otherwise the rain axis is enough. It is ranked: none < drizzle < rain < snow < sleet < freezing rain < hail (from the WMO weather code plus rain and snowfall amounts).
+- **Precipitation type** is shown on the radar (unless *Nur bei Bedarf zeigen* is switched off on its criterion page; then it is always shown) only when it reports more than rain (snow, sleet, freezing rain, hail), violates its threshold or crosses it within the look-ahead. Otherwise the rain axis is enough. It is ranked: none < drizzle < rain < snow < sleet < freezing rain < hail (from the WMO weather code plus rain and snowfall amounts).
 - **Ice risk (Glätte %)** is an **estimate**, not a measurement: risk = cold ground × wetness. Cold ground starts at 1 °C soil temperature and is full at −2 °C. Wetness comes from rain in the last 3 hours, fresh snow, a wet road from the last 12 hours, or hoarfrost (air close to dew point with frozen ground). Freezing rain or drizzle counts as 100 %.
 - **Headwind:** wind counts only inside the sector around the direction of travel. With *Nur Gegenwind-Anteil zählen*, it counts as speed × cos(angle). Outside the trip times the full wind speed counts.
 

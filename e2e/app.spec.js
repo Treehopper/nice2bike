@@ -49,6 +49,7 @@ test.describe("Radar", () => {
     await page.locator('nav a[data-tab="heute"]').click();
     const bar = page.locator(".slots");
     await expect(bar).toHaveClass(/scroll/);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));  // sonst zentriert der Klick die Stunde auch waagrecht
     await bar.evaluate(el => el.scrollLeft = 200);
     await page.locator(".slot", { hasText: "12:00" }).click();
     await expect(page.locator(".slot", { hasText: "12:00" })).toHaveAttribute("aria-pressed", "true");
@@ -250,4 +251,45 @@ test.describe("All views", () => {
       expect(over).toBeLessThanOrEqual(0);
     });
   }
+});
+
+test.describe("Install help and axes", () => {
+  test("shows the install steps on the radar in the mobile browser", async ({ page }) => {
+    await open(page);
+    const card = page.locator("#inst");
+    await expect(card).toContainText("Als App installieren");
+    await expect(card).toContainText(/Zum Home-Bildschirm|App installieren/);
+    await card.getByRole("button", { name: "Später" }).click();
+    await expect(card).toHaveCount(0);
+    await page.locator('nav a[data-tab="profile"]').click();
+    await expect(page.locator(".inst")).toContainText("Als App auf den Startbildschirm");
+  });
+
+  test("keeps the install steps when GPS is not available", async ({ page, context }) => {
+    await context.clearPermissions();
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (ok, no) => no({ code: 1, message: "denied" });
+    });
+    await open(page);
+    await expect(page.locator(".err")).toContainText("Standort nicht verfügbar");
+    await page.locator("#inst").getByRole("button", { name: "Später" }).click();
+    await expect(page.locator("#inst")).toContainText("Standort (GPS)");
+  });
+
+  test("precipitation type can always be shown", async ({ page }) => {
+    await open(page);
+    await expect(page.locator(".radar .rl")).not.toHaveCount(0);
+    await expect(radarLabel(page, "Nieder")).toHaveCount(0);
+    await page.goto("./#k=ptype");
+    const sw = page.getByRole("button", { name: "Nur bei Bedarf zeigen" });
+    await expect(sw).toHaveAttribute("aria-pressed", "true");
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-pressed", "false");
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.locator(".crit", { hasText: "Niederschlagsart" })).toContainText("Aktiv im Radar");
+    await page.locator('nav a[data-tab="heute"]').click();
+    await expect(radarLabel(page, "Nieder")).toHaveCount(1);
+    await page.reload();
+    await expect(radarLabel(page, "Nieder")).toHaveCount(1);
+  });
 });

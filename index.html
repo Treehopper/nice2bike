@@ -401,6 +401,11 @@ const EN={
 "Datei laden":"Load file",
 "Als App auf den Startbildschirm":"Add to the home screen",
 "Läuft bereits als App vom Startbildschirm.":"Already running as an app from the home screen.",
+"Als App installieren":"Install as an app",
+"Vom Startbildschirm aus bekommt nice2bike deinen Standort (GPS) und läuft ohne Browserleiste.":"Started from the home screen, nice2bike gets your location (GPS) and runs without the browser bar.",
+"Später":"Later",
+"Nur bei Bedarf zeigen":"Show only when needed",
+"Bei Regen, Niesel oder trockenem Wetter ausgeblendet, die Regen-Achse reicht dann. Aus: immer im Radar.":"Hidden with rain, drizzle or dry weather, when the rain axis is enough. Off: always on the radar.",
 "Mit einem Tipp öffnen, ohne Browserleiste. Offline zeigt die App die zuletzt geladenen Daten.":"Opens with one tap, without browser bars. Offline, the app shows the last loaded data.",
 "Zum Startbildschirm hinzufügen":"Add to home screen",
 "Diese Seite in <b>Safari</b> öffnen.":"Open this page in <b>Safari</b>.",
@@ -584,12 +589,12 @@ const G=(n,k,val,not=null)=>({id:"g"+Math.random().toString(36).slice(2,8),n,k,v
 // Namen der Vorlagen und Gegenstände in der aktuellen Sprache; gespeicherte Profile behalten ihre Namen
 const TPL={
   fahrrad:{name:()=>tx("Fahrrad (Alltag)"),icon:"bike",crit:()=>[
-    C("wind",60,24,0,{wind:defWind("rel")}),C("gusts",90,40,0),C("rain",10,2.5,0),C("ptype",6,2,0),
+    C("wind",60,24,0,{wind:defWind("rel")}),C("gusts",90,40,0),C("rain",10,2.5,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-20,-4,15),C("heat",40,32,22,{months:months(1)}),C("ice",100,30,0,{months:months(2,3)}),
     C("uv",11,5,0,{months:months(0,1),exc:{on:true,val:6}}),C("vis",0,1,10),C("aqi",300,150,0),C("hum",100,90,50,{on:false})],
     gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18})]},
   wandern:{name:()=>tx("Wandern"),icon:"hike",crit:()=>[
-    C("wind",80,40,0,{wind:defWind("all")}),C("gusts",100,60,0),C("rain",8,1,0),C("ptype",6,2,0),
+    C("wind",80,40,0,{wind:defWind("all")}),C("gusts",100,60,0),C("rain",8,1,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
     C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,5,20),C("aqi",300,100,0),C("hum",100,90,50,{on:false})],
     gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4)]}
@@ -619,6 +624,7 @@ function repair(o){
       for(const f of Object.keys(b))if(c[f]===undefined)c[f]=clone(b[f]);
       if(!Array.isArray(c.months)||c.months.length!==12)c.months=b.months.slice();
       if(c.exc&&!fin(c.exc.val))c.exc=null;
+      if(c.k==="ptype"&&typeof c.dyn!=="boolean")c.dyn=true;
       if(c.mode==="win"&&![c.extLo,c.lo,c.hi,c.extHi].every(fin))c.mode="lim";
       if(![c.ext,c.thr,c.perf].every(fin)){c.ext=b.ext;c.thr=b.thr;c.perf=b.perf}}
     for(const b of base)if(!p.crit.some(c=>c.k===b.k))p.crit.push({...b,on:false});
@@ -765,8 +771,8 @@ function gearFor(p,H,A,i,u,hour){
   return out;
 }
 // Niederschlagsart nur einblenden, wenn sie mehr als Regen meldet, die Schwelle verletzt oder bald kippt;
-// bei keinem Niederschlag, Niesel oder Regen reicht die Regen-Achse
-const showAxis=(a,tr)=>a.c.k!=="ptype"||a.v>2||a.s<T||!!tr.ptype;
+// bei keinem Niederschlag, Niesel oder Regen reicht die Regen-Achse. Mit dyn=false immer zeigen
+const showAxis=(a,tr)=>a.c.k!=="ptype"||a.c.dyn===false||a.v>2||a.s<T||!!tr.ptype;
 function trends(p,H,A,i,u,hour,m,axes){
   const n=p.ahead||0,out={};
   for(let k=1;k<=n&&i+k<H.time.length;k++){
@@ -995,6 +1001,8 @@ function viewHeute(){
   const title=off>1?dayName(d,{weekday:"long"}):tomorrow?tx("Morgen"):tx("Heute");
   let h=head(p,`<span>${esc(dayName(d,{weekday:"short",day:"numeric",month:"long"}))} ·</span>`,title,
     off?`<button class="link" data-act="today" style="margin-top:2px">${tx("‹ zurück zu heute")}</button>`:"");
+  const noGps=W&&W.loc.note;
+  if(!standalone()&&(IOS||ANDROID||deferred)&&(!ui.instHide||noGps))h+=installCard();
   const Wd=Math.min(document.documentElement.clientWidth,480);
   if(!W){
     h+=radarHTML([],Wd,undefined,{},loadingText());
@@ -1107,9 +1115,20 @@ function warnHTML(){
 const activeCount=p=>p.crit.filter(c=>c.on).length;
 const locName=p=>p.loc==="gps"?tx("Aktueller Standort"):(S.places.find(x=>x.id===p.loc)||{}).name||tx("Aktueller Standort");
 const SHARE=`<svg class="share" viewBox="0 0 14 17" aria-hidden="true"><path d="M7 1v10M3.5 4.5 7 1l3.5 3.5M4 7H1.5v9h11V7H10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-function viewProfile(){
-  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const standalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+function installSteps(short){
   const base=location.origin+location.pathname;
+  return deferred?`<p class="cd">${tx("Mit einem Tipp öffnen, ohne Browserleiste. Offline zeigt die App die zuletzt geladenen Daten.")}</p><button class="btn2 dark" style="margin-top:8px;padding:0 16px" data-act="install">${tx("Zum Startbildschirm hinzufügen")}</button>` 
+    :IOS?`<ol><li>${tx("Diese Seite in <b>Safari</b> öffnen.")}</li><li>${tx("Unten auf <b>Teilen</b> {i} tippen, dann <b>Zum Home-Bildschirm</b>.",{i:SHARE})}</li><li>${tx("<b>Als Web-App öffnen</b> einschalten und <b>Hinzufügen</b> tippen.")}</li></ol>${short?"":`<p class="cd" style="margin-top:6px">${tx("Die App startet mit eigenem Speicher. Eigene Einstellungen vorher sichern und in der App laden.")}</p><p class="cd" style="margin-top:6px">${tx("Startet die App trotzdem mit Safari-Leiste: Symbol löschen, in Safari genau {u} eingeben, laden und neu hinzufügen.",{u:`<b>${esc(base)}</b>`})}</p>`}` 
+    :`<ul><li>${tx("<b>Android (Chrome):</b> Menü ⋮, dann <b>App installieren</b>.")}</li><li>${tx("<b>Computer (Chrome, Edge):</b> Installieren-Symbol rechts in der Adressleiste.")}</li><li>${tx("<b>Mac (Safari):</b> Menü <b>Ablage</b>, dann <b>Zum Dock hinzufügen</b>.")}</li></ul>`;
+}
+// Auf dem Handy im Browser: Anleitung gleich auf dem Radar. Erst als App läuft GPS zuverlässig;
+// „Später“ blendet sie bis zum nächsten Start aus, ohne GPS bleibt sie stehen
+const installCard=()=>`<div class="card gap inst" id="inst"><img src="icons/apple-touch-icon-180x180.png" alt=""><div>
+  <div class="ct">${tx("Als App installieren")}</div>
+  <p class="cd" style="font-size:13px;margin-top:4px">${tx("Vom Startbildschirm aus bekommt nice2bike deinen Standort (GPS) und läuft ohne Browserleiste.")}</p>
+  ${installSteps(true)}${ui.instLater?"":`<button class="link" data-act="inst-later" style="margin-top:8px">${tx("Später")}</button>`}</div></div>`;
+function viewProfile(){
   return `<a class="back" href="#heute">${tx("‹ Radar")}</a><h1>${tx("Aktivitäten")}</h1>
   <p class="sub">${tx("Jedes Profil hat eigene Achsen, Schwellen und Jahreszeiten. Das aktive Profil steuert das Radar.")}</p>
   ${S.profiles.map(p=>`<button class="pcard" data-act="activate" data-id="${p.id}" aria-current="${p.id===S.active}">
@@ -1136,9 +1155,7 @@ function viewProfile(){
     ${ui.msg?`<p class="cd" role="status" style="margin-top:8px">${esc(ui.msg)}</p>`:""}</div>
   <div class="card gap inst"><img src="icons/apple-touch-icon-180x180.png" alt=""><div>
     <div class="ct">${tx("Als App auf den Startbildschirm")}</div>
-    ${standalone?`<p class="cd">${tx("Läuft bereits als App vom Startbildschirm.")}</p>`:deferred?`<p class="cd">${tx("Mit einem Tipp öffnen, ohne Browserleiste. Offline zeigt die App die zuletzt geladenen Daten.")}</p><button class="btn2 dark" style="margin-top:8px;padding:0 16px" data-act="install">${tx("Zum Startbildschirm hinzufügen")}</button>`
-    :IOS?`<ol><li>${tx("Diese Seite in <b>Safari</b> öffnen.")}</li><li>${tx("Unten auf <b>Teilen</b> {i} tippen, dann <b>Zum Home-Bildschirm</b>.",{i:SHARE})}</li><li>${tx("<b>Als Web-App öffnen</b> einschalten und <b>Hinzufügen</b> tippen.")}</li></ol><p class="cd" style="margin-top:6px">${tx("Die App startet mit eigenem Speicher. Eigene Einstellungen vorher sichern und in der App laden.")}</p><p class="cd" style="margin-top:6px">${tx("Startet die App trotzdem mit Safari-Leiste: Symbol löschen, in Safari genau {u} eingeben, laden und neu hinzufügen.",{u:`<b>${esc(base)}</b>`})}</p>`
-    :`<ul><li>${tx("<b>Android (Chrome):</b> Menü ⋮, dann <b>App installieren</b>.")}</li><li>${tx("<b>Computer (Chrome, Edge):</b> Installieren-Symbol rechts in der Adressleiste.")}</li><li>${tx("<b>Mac (Safari):</b> Menü <b>Ablage</b>, dann <b>Zum Dock hinzufügen</b>.")}</li></ul>`}
+    ${standalone()?`<p class="cd">${tx("Läuft bereits als App vom Startbildschirm.")}</p>`:installSteps()}
   </div></div>`;
 }
 
@@ -1184,7 +1201,7 @@ function viewSchwellen(){
   <button class="dash" data-act="g-add">${tx("+ Gegenstand")}</button>`}</div>
   <div class="lbl">${tx("Kriterien")}</div>
   ${p.crit.map(c=>{const paused=c.on&&!c.months[m],dim=!c.on||paused,K=KAT[c.k];
-    const sub=!c.on?tx("Aus"):paused?tx("Pausiert · gilt nur {s}",{s:SEA.filter((_,s)=>SEAM[s].some(x=>c.months[x])).join(", ")}):c.k==="ptype"?tx("Aktiv · erscheint bei Schnee, Eis oder Hagel"):tx("Aktiv im Radar");
+    const sub=!c.on?tx("Aus"):paused?tx("Pausiert · gilt nur {s}",{s:SEA.filter((_,s)=>SEAM[s].some(x=>c.months[x])).join(", ")}):c.k==="ptype"&&c.dyn!==false?tx("Aktiv · erscheint bei Schnee, Eis oder Hagel"):tx("Aktiv im Radar");
     const name=c.k==="wind"&&c.wind.dir==="rel"?tx("Wind · nur Gegenwind"):c.k==="wind"&&c.wind.dir==="fix"?tx("Wind · feste Richtung"):K.n;
     const ends=c.mode==="win"?`<span>${fmtV(c.k,c.extLo)}</span><b>${esc(thrText(c))}</b><span>${fmtV(c.k,c.extHi)}</span>`
       :`<span>${tx("Extrem")} ${fmtV(c.k,c.ext)}</span><b>${tx("Schwelle")} ${thrText(c)}</b><span>${tx("Perfekt")} ${fmtV(c.k,c.perf)}</span>`;
@@ -1264,6 +1281,7 @@ function viewKriterium(){
       <div class="row"><span><b>${tx("Nur Gegenwind-Anteil zählen")}</b><small>${tx("20 km/h schräg von vorn (45°) zählen als 14 km/h")}</small></span><button class="tg" data-act="d-comp" aria-pressed="${w.comp}" aria-label="${tx("Nur Gegenwind-Anteil zählen")}"></button></div>
       <div class="row"><span><b>${tx("Gleiche Regel für Böen")}</b><small>${tx("Seitliche Böen bleiben sonst kritisch")}</small></span><button class="tg" data-act="d-gusts" aria-pressed="${w.gusts}" aria-label="${tx("Gleiche Regel für Böen")}"></button></div></div>`;
   }
+  if(D.k==="ptype")h+=`<div class="card" style="padding:4px 16px"><div class="row"><span><b>${tx("Nur bei Bedarf zeigen")}</b><small>${tx("Bei Regen, Niesel oder trockenem Wetter ausgeblendet, die Regen-Achse reicht dann. Aus: immer im Radar.")}</small></span><button class="tg" data-act="d-dyn" aria-pressed="${D.dyn!==false}" aria-label="${tx("Nur bei Bedarf zeigen")}"></button></div></div>`;
   const allYear=D.months.every(Boolean);
   h+=`<div class="card"><div class="ct">${tx("Gültigkeit")}</div><div class="cd">${tx("Außerhalb dieser Monate wird die Achse ausgeblendet.")}</div>
     <div class="sea">${SEA.map((l,s)=>`<button data-act="d-sea" data-s="${s}" aria-pressed="${SEAM[s].every(m=>D.months[m])}">${l}</button>`).join("")}</div>
@@ -1380,6 +1398,7 @@ document.addEventListener("click",async e=>{
     case"d-sea":{const s=+b.dataset.s,on=!SEAM[s].every(m=>D.months[m]);SEAM[s].forEach(m=>D.months[m]=on);break}
     case"d-mon":D.months[+b.dataset.m]=!D.months[+b.dataset.m];break;
     case"d-exc":D.exc={on:!(D.exc&&D.exc.on),val:D.exc?D.exc.val:D.thr};break;
+    case"d-dyn":D.dyn=D.dyn===false;break;
     case"d-comp":D.wind.comp=!D.wind.comp;break;
     case"d-gusts":D.wind.gusts=!D.wind.gusts;break;
     case"trip":ui.trip=+b.dataset.v;break;
@@ -1410,6 +1429,7 @@ document.addEventListener("click",async e=>{
       a.download=`nice2bike-${d.getFullYear()}-${hh(d.getMonth()+1)}-${hh(d.getDate())}.json`;document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),1000);ui.msg=tx("Sicherung gespeichert (Downloads).");break}
     case"load-file":$("bf").value="";$("bf").click();return;
+    case"inst-later":ui.instHide=ui.instLater=true;break;
     case"install":if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;break;
     default:return;
   }
@@ -1471,9 +1491,10 @@ document.addEventListener("pointercancel",()=>{drag=null});
 
 // ---- Installation als App ----
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const ANDROID=/Android/.test(navigator.userAgent);
 let deferred=null;
-addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(cur.v==="profile")render()});
-addEventListener("appinstalled",()=>{deferred=null;if(cur.v==="profile")render()});
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;if(cur.v==="profile"||cur.v==="heute")render()});
+addEventListener("appinstalled",()=>{deferred=null;if(cur.v==="profile"||cur.v==="heute")render()});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 enter(null);render();
