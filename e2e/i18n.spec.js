@@ -105,15 +105,32 @@ test.describe("Backup file", () => {
     await expect(page.locator('[role="status"]')).toHaveText("Die Sicherung ist ungültig.");
   });
 
-  test("copies and pastes the settings code", async ({ page }) => {
+  test("pastes the settings as JSON, and still takes an old code", async ({ page }) => {
     await mock(page);
     await page.goto("./#profile");
     await page.getByRole("button", { name: "Rot-Grün" }).click();
-    const code = await page.evaluate(() => "N2B1:" + btoa(unescape(encodeURIComponent(localStorage.getItem("nice2bike-v1")))));
-    await page.getByRole("button", { name: "Standard" }).click();
-    const answers = [code, undefined];
-    page.on("dialog", d => d.accept(answers.shift()));
-    await page.getByRole("button", { name: "Code einfügen" }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-pal", "rg");
+    const json = await page.evaluate(() => localStorage.getItem("nice2bike-v1"));
+    const code = "N2B1:" + Buffer.from(json).toString("base64");
+    for (const text of [JSON.stringify(JSON.parse(json), null, 1), code]) {
+      await page.getByRole("button", { name: "Standard" }).click();
+      const answers = [text, undefined];
+      const h = d => d.accept(answers.shift());
+      page.on("dialog", h);
+      await page.getByRole("button", { name: "JSON einfügen" }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-pal", "rg");
+      page.off("dialog", h);
+    }
+  });
+
+  test("copies the same JSON as the backup file", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "clipboard permission only in Chromium");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await mock(page);
+    await page.goto("./#profile");
+    await page.getByRole("button", { name: "JSON kopieren" }).click();
+    await expect(page.locator('[role="status"]')).toContainText("JSON kopiert");
+    const o = JSON.parse(await page.evaluate(() => navigator.clipboard.readText()));
+    expect(o.app).toBe("nice2bike");
+    expect(o.profiles.length).toBe(3);
   });
 });

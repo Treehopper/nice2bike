@@ -396,8 +396,8 @@ const EN={
 "Automatisch":"Automatic",
 "Einstellungen mitnehmen":"Move your settings",
 "Profile, Schwellen und Orte bleiben nur auf diesem Gerät. Mit einer Sicherung ziehen sie auf ein anderes Gerät oder vom Browser in die installierte App um.":"Profiles, thresholds and places stay on this device only. Use a backup to move them to another device or from the browser into the installed app.",
-"Code kopieren":"Copy code",
-"Code einfügen":"Paste code",
+"JSON kopieren":"Copy JSON",
+"JSON einfügen":"Paste JSON",
 "Datei sichern":"Save file",
 "Datei laden":"Load file",
 "Als App auf den Startbildschirm":"Add to the home screen",
@@ -543,9 +543,9 @@ const EN={
 "Name für diesen Ort (z. B. Zuhause, Arbeit):":"Name for this place (e.g. Home, Work):",
 "Zuhause":"Home",
 "Position nicht verfügbar. Standortfreigabe für diese Seite erlauben oder Ort suchen.":"Position not available. Allow location access for this page or search for a place.",
-"Code kopiert. Auf dem anderen Gerät „Code einfügen“ wählen.":"Code copied. Choose “Paste code” on the other device.",
-"Diesen Code kopieren:":"Copy this code:",
-"Export-Code einfügen:":"Paste the export code:",
+"JSON kopiert. Auf dem anderen Gerät „JSON einfügen“ wählen.":"JSON copied. Choose “Paste JSON” on the other device.",
+"Dieses JSON kopieren:":"Copy this JSON:",
+"Gesichertes JSON einfügen:":"Paste the saved JSON:",
 "Sicherung gespeichert (Downloads).":"Backup saved (Downloads).",
 "Nichts gefunden.":"Nothing found.","vorbei":"over","Nicht aktualisiert ({e}).":"Not updated ({e}).","Bitte einen Wert für die Ausnahme eintragen.":"Please enter a value for the exception.",
 "Suche nicht erreichbar.":"Search not reachable."};
@@ -1218,7 +1218,7 @@ function viewProfile(){
     <div class="seg" style="margin-top:10px">${[["auto",tx("Automatisch")],["de","Deutsch"],["en","English"]].map(([v,l])=>`<button data-act="lang" data-v="${v}" lang="${v==="auto"?LANG:v}" aria-pressed="${(S.lang||"auto")===v}">${l}</button>`).join("")}</div></div>
   <div class="card gap"><div class="ct">${tx("Einstellungen mitnehmen")}</div>
     <p class="cd" style="font-size:13px;margin-top:6px">${tx("Profile, Schwellen und Orte bleiben nur auf diesem Gerät. Mit einer Sicherung ziehen sie auf ein anderes Gerät oder vom Browser in die installierte App um.")}</p>
-    <div class="duo" style="margin-top:10px"><button class="btn2" data-act="export">${tx("Code kopieren")}</button><button class="btn2" data-act="import">${tx("Code einfügen")}</button></div>
+    <div class="duo" style="margin-top:10px"><button class="btn2" data-act="export">${tx("JSON kopieren")}</button><button class="btn2" data-act="import">${tx("JSON einfügen")}</button></div>
     <div class="duo" style="margin-top:10px"><button class="btn2" data-act="save-file">${tx("Datei sichern")}</button><button class="btn2" data-act="load-file">${tx("Datei laden")}</button></div>
     <input type="file" id="bf" accept="application/json,.json" hidden>
     ${ui.msg?`<p class="cd" role="status" style="margin-top:8px">${esc(ui.msg)}</p>`:""}</div>
@@ -1419,13 +1419,15 @@ let rz=0;addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(c
 // Tipp auf den Tab „Radar“ führt immer zum heutigen Tag zurück
 document.querySelector('nav a[data-tab="heute"]').addEventListener("click",()=>{if(ui.day){ui.day=0;ui.slot=null;if(cur.v==="heute")render()}});
 
-// ---- Export/Import (Code = Base64 des JSON) ----
-const b64e=s=>{let b="";for(const x of new TextEncoder().encode(s))b+=String.fromCharCode(x);return btoa(b)};
+// ---- Export/Import: dasselbe JSON als Datei oder über die Zwischenablage ----
+const backup=()=>JSON.stringify({app:"nice2bike",...S},null,1);
+// Ältere Stände kopierten Base64 mit „N2B1:“ davor; solche Codes gehen weiterhin
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));
+const parseBackup=t=>{t=t.trim();return JSON.parse(t.startsWith("N2B1:")?b64d(t.slice(5)):t)};
 
 // ---- Eingaben ----
 function setActive(id){S.active=id;save();ui.slot=null}
-// Übernimmt eine Sicherung (Code oder Datei); false, wenn abgebrochen
+// Übernimmt eine Sicherung (Zwischenablage oder Datei); false, wenn abgebrochen
 function restore(o){
   if(o){delete o.app}
   let n=null;try{if(valid(o))n=repair(o)}catch(err){}
@@ -1490,15 +1492,15 @@ document.addEventListener("click",async e=>{
       catch(err){ui.msg=tx("Position nicht verfügbar. Standortfreigabe für diese Seite erlauben oder Ort suchen.")}
       break}
     case"ok-ort":p.loc=ui.ortSel;save();ui.msg="";loadErr="";location.hash="#"+ui.ortBack;return;
-    case"export":{const code="N2B1:"+b64e(JSON.stringify(S));
-      try{await navigator.clipboard.writeText(code);ui.msg=tx("Code kopiert. Auf dem anderen Gerät „Code einfügen“ wählen.")}
-      catch(err){prompt(tx("Diesen Code kopieren:"),code);ui.msg=""}break}
-    case"import":{const c=prompt(tx("Export-Code einfügen:"));if(!c)return;
-      let o=null;try{o=JSON.parse(b64d(c.trim().replace(/^N2B1:/,"")))}catch(err){}
+    case"export":{const t=backup();
+      try{await navigator.clipboard.writeText(t);ui.msg=tx("JSON kopiert. Auf dem anderen Gerät „JSON einfügen“ wählen.")}
+      catch(err){prompt(tx("Dieses JSON kopieren:"),t);ui.msg=""}break}
+    case"import":{const c=prompt(tx("Gesichertes JSON einfügen:"));if(!c)return;
+      let o=null;try{o=parseBackup(c)}catch(err){}
       if(!restore(o))return;break}
     // Sicherung als Datei: geht auch ohne Zwischenablage (über http im Heimnetz) und überlebt das Neuinstallieren
     case"save-file":{const a=document.createElement("a"),d=new Date();
-      a.href=URL.createObjectURL(new Blob([JSON.stringify({app:"nice2bike",...S},null,1)],{type:"application/json"}));
+      a.href=URL.createObjectURL(new Blob([backup()],{type:"application/json"}));
       a.download=`nice2bike-${d.getFullYear()}-${hh(d.getMonth()+1)}-${hh(d.getDate())}.json`;document.body.appendChild(a);a.click();a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),1000);ui.msg=tx("Sicherung gespeichert (Downloads).");break}
     case"load-file":$("bf").value="";$("bf").click();return;
