@@ -596,7 +596,7 @@ const TPL={
   fahrrad:{name:()=>tx("Fahrrad (Alltag)"),icon:"bike",crit:()=>[
     C("wind",60,24,0,{wind:defWind("rel")}),C("gusts",90,40,0),C("rain",10,2.5,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-20,-4,15),C("heat",40,32,22,{months:months(1)}),C("ice",100,30,0,{months:months(2,3)}),
-    C("uv",11,5,0,{months:months(0,1),exc:{on:true,val:6}}),C("vis",0,.1,1),C("dark",2,1,0),C("aqi",300,150,0),C("hum",100,90,50,{on:false})],
+    C("uv",11,5,0,{months:months(0,1),exc:{on:true,val:6}}),C("vis",0,.1,1),C("dark",2,1,0,{on:false}),C("aqi",300,150,0),C("hum",100,90,50,{on:false})],
     gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18}),G(tx("Reflektoren"),"dark",1)]},
   wandern:{name:()=>tx("Wandern"),icon:"hike",crit:()=>[
     C("wind",80,40,0,{wind:defWind("all")}),C("gusts",100,60,0),C("rain",8,1,0),C("ptype",6,2,0,{dyn:true}),
@@ -605,7 +605,7 @@ const TPL={
     gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Reflektoren"),"dark",1)]}
 };
 const uid=()=>"x"+Math.random().toString(36).slice(2,9);
-function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:4}}
+function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:5}}
 
 // ---- Gespeicherte Einstellungen ----
 // Schlüssel nie ändern: sonst sind Einstellungen und alte Sicherungen weg
@@ -646,12 +646,13 @@ function repair(o){
       // Fahrtwind kühlt den Kopf: auf dem Rad schon ab 3 °C gefühlt
       if((p.mig||0)<2&&p.icon==="bike"&&g.n==="Mütze"&&g.k==="feel"&&g.val===0)g.val=3;
       if((p.mig||0)<3&&g.n==="Stirnband oder Mütze")g.n="Mütze"}
-    // Einmalig: Dunkelheit ist neu und gleich an, Reflektoren kommen auf die Liste; Sicht fürs Rad nur noch bei dichtem Nebel
+    // Einmalig: Dunkelheit ist neu, beim Wandern im Radar, beim Rad nur für die Reflektoren; Sicht fürs Rad nur noch bei dichtem Nebel
+    const dk=p.crit.find(c=>c.k==="dark");
+    if((p.mig||0)<5&&dk)dk.on=p.icon==="hike"||(p.icon!=="bike"&&dk.on);
     if((p.mig||0)<4&&["bike","hike"].includes(p.icon)){
-      const dk=p.crit.find(c=>c.k==="dark");if(dk)dk.on=true;
       if(!p.gear.some(g=>g.k==="dark"))p.gear.push(G(tx("Reflektoren"),"dark",1));
       const v=p.crit.find(c=>c.k==="vis");if(p.icon==="bike"&&v&&v.ext===0&&v.thr===1&&v.perf===10){v.thr=.1;v.perf=1}}
-    p.mig=4;
+    p.mig=5;
   }
   if(!o.profiles.some(p=>p.id===o.active))o.active=o.profiles[0].id;
   return o;

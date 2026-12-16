@@ -134,7 +134,7 @@ test.describe("Woche", () => {
 
   test("names the best time of a day", async ({ page }) => {
     await open(page, "#woche", { over: t => t.day === 16 && t.hour >= 13 ? { precipitation: 4, rain: 4, weather_code: 65 } : {} });
-    await expect(page.locator(".wrow").nth(1).locator(".wh")).toContainText("ok 08–12 Uhr");  // 6 Uhr ist im Dezember noch dunkel
+    await expect(page.locator(".wrow").nth(1).locator(".wh")).toContainText("ok 06–12 Uhr");  // Dunkelheit zählt beim Rad nicht
   });
 });
 
@@ -295,10 +295,24 @@ test.describe("Install help and axes", () => {
 });
 
 test.describe("Darkness", () => {
-  test("shows sunrise and sunset and rates the dark hours", async ({ page }) => {
+  test("bike: no light axis, but reflectors after sunset", async ({ page }) => {
     await open(page);
     // München, 15. Dezember: Aufgang etwa 8:00, Untergang etwa 16:20
     await expect(page.locator(".sunl")).toContainText(/Sonnenaufgang 0(7:5\d|8:0\d) · Sonnenuntergang 16:(1\d|2\d)/);
+    await expect(page.locator(".radar .rl")).not.toHaveCount(0);
+    await expect(radarLabel(page, "Licht")).toHaveCount(0);
+    await page.locator(".slot", { hasText: "18:00" }).click();
+    await expect(radarLabel(page, "Licht")).toHaveCount(0);
+    await expect(page.locator(".slot", { hasText: "18:00" })).toContainText("alles ok");
+    await expect(page.locator(".gear .gi", { hasText: "Reflektoren" })).toHaveCount(1);
+    await page.locator(".slot", { hasText: "12:00" }).click();
+    await expect(page.locator(".gear .gi", { hasText: "Reflektoren" })).toHaveCount(0);
+  });
+
+  test("hiking rates the dark hours on the radar", async ({ page }) => {
+    await open(page, "#profile");
+    await page.locator(".pcard", { hasText: "Wandern" }).click();
+    await page.locator('nav a[data-tab="heute"]').click();
     await expect(radarLabel(page, "Licht")).toContainText("Tag");
     await page.locator(".slot", { hasText: "18:00" }).click();
     await expect(radarLabel(page, "Licht")).toContainText("Dunkel");
@@ -307,7 +321,9 @@ test.describe("Darkness", () => {
   });
 
   test("brings reflectors from dusk on", async ({ page }) => {
-    await open(page);
+    await open(page, "#profile");
+    await page.locator(".pcard", { hasText: "Wandern" }).click();
+    await page.locator('nav a[data-tab="heute"]').click();
     await page.locator(".slot", { hasText: "16:00" }).click();
     await expect(radarLabel(page, "Licht")).toContainText("Dämmerung");
     await expect(page.locator(".gear .gi", { hasText: "Reflektoren" })).toHaveCount(1);
@@ -320,13 +336,13 @@ test.describe("Darkness", () => {
     await expect(page.locator('select[data-f="thr"] option')).toHaveText(["Tag", "Dämmerung", "Dunkel"]);
   });
 
-  test("older profiles get darkness, reflectors and the new bike visibility once", async ({ page }) => {
+  test("older profiles get darkness (hiking only), reflectors and the new bike visibility once", async ({ page }) => {
     await open(page);
     await expect(page.locator(".radar .rl")).not.toHaveCount(0);
     await page.evaluate(() => {
       const S = JSON.parse(localStorage.getItem("nice2bike-v1"));
       for (const p of S.profiles) {
-        p.mig = 3;
+        p.mig = 3;  // auch Stand 4 (Dunkelheit überall an) landet so beim neuen Stand
         p.crit = p.crit.filter(c => c.k !== "dark");
         p.gear = p.gear.filter(g => g.k !== "dark");
         const v = p.crit.find(c => c.k === "vis");
@@ -335,10 +351,11 @@ test.describe("Darkness", () => {
       localStorage.setItem("nice2bike-v1", JSON.stringify(S));
     });
     await page.reload();
-    await expect(radarLabel(page, "Licht")).toHaveCount(1);
+    await expect(page.locator(".radar .rl")).not.toHaveCount(0);
+    await expect(radarLabel(page, "Licht")).toHaveCount(0);  // aktiv ist das Rad-Profil
     const S = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")));
     for (const p of S.profiles) {
-      expect(p.crit.find(c => c.k === "dark").on).toBe(true);
+      expect(p.crit.find(c => c.k === "dark").on).toBe(p.icon === "hike");
       expect(p.gear.filter(g => g.k === "dark").map(g => g.n)).toEqual(["Reflektoren"]);
     }
     const bike = S.profiles.find(p => p.icon === "bike").crit.find(c => c.k === "vis");
