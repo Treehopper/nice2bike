@@ -401,3 +401,19 @@ test.describe("Walking", () => {
     await expect(page.locator(".pcard")).toHaveCount(2);
   });
 });
+
+test("recommends sunglasses from UV 3, also in older profiles", async ({ page }) => {
+  await open(page, "", { over: t => t.day === 15 && t.hour >= 12 && t.hour < 14 ? { uv_index: 3.5 } : {} });
+  await page.locator(".slot", { hasText: "12:00" }).click();
+  await expect(page.locator(".gear .gi", { hasText: "Sonnenbrille" })).toHaveCount(1);
+  await page.locator(".slot", { hasText: "16:00" }).click();
+  await expect(page.locator(".gear .gi", { hasText: "Sonnenbrille" })).toHaveCount(0);
+  await page.evaluate(() => {
+    const S = JSON.parse(localStorage.getItem("nice2bike-v1"));
+    for (const p of S.profiles) { p.mig = 6; p.gear = p.gear.filter(g => g.n !== "Sonnenbrille"); }
+    localStorage.setItem("nice2bike-v1", JSON.stringify(S));
+  });
+  await page.reload();
+  const S = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")));
+  for (const p of S.profiles) expect(p.gear.filter(g => g.n === "Sonnenbrille").map(g => [g.k, g.val])).toEqual([["uv", 3]]);
+});

@@ -404,7 +404,7 @@ const EN={
 "Läuft bereits als App vom Startbildschirm.":"Already running as an app from the home screen.",
 "Als App installieren":"Install as an app",
 "Vom Startbildschirm aus bekommt nice2bike deinen Standort (GPS) und läuft ohne Browserleiste.":"Started from the home screen, nice2bike gets your location (GPS) and runs without the browser bar.",
-"Später":"Later","Spazierengehen":"Walking",
+"Später":"Later","Spazierengehen":"Walking","Sonnenbrille":"Sunglasses",
 "Dunkelheit":"Darkness","Licht":"Light","Tag":"Day","Dämmerung":"Twilight","Dunkel":"Dark","Reflektoren":"Reflectors",
 "Sonnenaufgang {a} · Sonnenuntergang {b}":"Sunrise {a} · sunset {b}",
 "Nur bei Bedarf zeigen":"Show only when needed",
@@ -597,21 +597,21 @@ const TPL={
     C("wind",60,24,0,{wind:defWind("rel")}),C("gusts",90,40,0),C("rain",10,2.5,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-20,-4,15),C("heat",40,32,22,{months:months(1)}),C("ice",100,30,0,{months:months(2,3)}),
     C("uv",11,5,0,{months:months(0,1),exc:{on:true,val:6}}),C("vis",0,.1,1),C("dark",2,1,0,{on:false}),C("aqi",300,150,0),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18}),G(tx("Reflektoren"),"dark",1)]},
+    gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18}),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
   wandern:{name:()=>tx("Wandern"),icon:"hike",crit:()=>[
     C("wind",80,40,0,{wind:defWind("all")}),C("gusts",100,60,0),C("rain",8,1,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
     C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.2,1),C("dark",2,1,0),C("aqi",300,100,0),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Reflektoren"),"dark",1)]},
+    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
   // Wie Wandern, aber nah am Haus und auf Wegen: mehr Regen, Wind und Nebel sind in Ordnung
   spazieren:{name:()=>tx("Spazierengehen"),icon:"walk",crit:()=>[
     C("wind",90,50,0,{wind:defWind("all")}),C("gusts",110,70,0),C("rain",12,3,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
     C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.05,.5),C("dark",2,1,0),C("aqi",300,100,0),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:50}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Reflektoren"),"dark",1)]}
+    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:50}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]}
 };
 const uid=()=>"x"+Math.random().toString(36).slice(2,9);
-function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:6}}
+function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:7}}
 
 // ---- Gespeicherte Einstellungen ----
 // Schlüssel nie ändern: sonst sind Einstellungen und alte Sicherungen weg
@@ -660,7 +660,10 @@ function repair(o){
       const v=p.crit.find(c=>c.k==="vis");if(p.icon==="bike"&&v&&v.ext===0&&v.thr===1&&v.perf===10){v.thr=.1;v.perf=1}}
     // Wandern: Sicht erst bei dichtem Nebel ein Problem
     const v=p.crit.find(c=>c.k==="vis");if((p.mig||0)<6&&p.icon==="hike"&&v&&v.ext===0&&v.thr===5&&v.perf===20){v.thr=.2;v.perf=1}
-    p.mig=6;
+    // Einmalig: Sonnenbrille ab UV 3 (ab da empfiehlt die WHO Augenschutz)
+    if((p.mig||0)<7&&["bike","hike","walk"].includes(p.icon)&&!p.gear.some(g=>/sonnenbrille|sunglasses/i.test(g.n))){
+      const k=p.gear.findIndex(g=>g.k==="dark");p.gear.splice(k<0?p.gear.length:k,0,G(tx("Sonnenbrille"),"uv",3))}
+    p.mig=7;
   }
   // Einmalig: Spazierengehen kommt als drittes Profil dazu; gelöscht bleibt es weg
   if((o.mig||0)<6&&!o.profiles.some(p=>p.icon==="walk"))o.profiles.push(mkProfile("spazieren"));

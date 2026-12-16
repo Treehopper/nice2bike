@@ -36,7 +36,7 @@ test("a backup with unknown or broken fields still works", async ({ page }) => {
   await expect(page.locator('[role="status"]')).toHaveText("Einstellungen übernommen.");
   await page.goto("./#schwellen");
   await expect(page.locator(".crit")).toHaveCount(12);
-  await expect(page.locator(".grow")).toHaveCount(2);  // Handschuhe und die nachgetragenen Reflektoren
+  await expect(page.locator(".grow")).toHaveCount(3);  // Handschuhe, nachgetragen Sonnenbrille und Reflektoren
   await page.goto("./");
   await expect(page.locator(".slot").first()).toBeVisible();
 });
