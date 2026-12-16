@@ -87,13 +87,13 @@ test.describe("Backup file", () => {
     page.once("dialog", d => d.accept("Gassi"));
     await page.getByRole("button", { name: "Neues Profil" }).click();
     await page.goto("./#profile");
-    await expect(page.locator(".pcard")).toHaveCount(3);
+    await expect(page.locator(".pcard")).toHaveCount(4);
     page.once("dialog", d => d.accept());
     const chooser = page.waitForEvent("filechooser");
     await page.getByRole("button", { name: "Datei laden" }).click();
     await (await chooser).setFiles(path);
     await expect(page.locator('[role="status"]')).toHaveText("Einstellungen übernommen.");
-    await expect(page.locator(".pcard")).toHaveCount(2);
+    await expect(page.locator(".pcard")).toHaveCount(3);
   });
 
   test("rejects a broken file", async ({ page }) => {

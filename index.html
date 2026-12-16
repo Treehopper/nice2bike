@@ -404,7 +404,7 @@ const EN={
 "Läuft bereits als App vom Startbildschirm.":"Already running as an app from the home screen.",
 "Als App installieren":"Install as an app",
 "Vom Startbildschirm aus bekommt nice2bike deinen Standort (GPS) und läuft ohne Browserleiste.":"Started from the home screen, nice2bike gets your location (GPS) and runs without the browser bar.",
-"Später":"Later",
+"Später":"Later","Spazierengehen":"Walking",
 "Dunkelheit":"Darkness","Licht":"Light","Tag":"Day","Dämmerung":"Twilight","Dunkel":"Dark","Reflektoren":"Reflectors",
 "Sonnenaufgang {a} · Sonnenuntergang {b}":"Sunrise {a} · sunset {b}",
 "Nur bei Bedarf zeigen":"Show only when needed",
@@ -601,16 +601,22 @@ const TPL={
   wandern:{name:()=>tx("Wandern"),icon:"hike",crit:()=>[
     C("wind",80,40,0,{wind:defWind("all")}),C("gusts",100,60,0),C("rain",8,1,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
-    C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,5,20),C("dark",2,1,0),C("aqi",300,100,0),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Reflektoren"),"dark",1)]}
+    C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.2,1),C("dark",2,1,0),C("aqi",300,100,0),C("hum",100,90,50,{on:false})],
+    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Reflektoren"),"dark",1)]},
+  // Wie Wandern, aber nah am Haus und auf Wegen: mehr Regen, Wind und Nebel sind in Ordnung
+  spazieren:{name:()=>tx("Spazierengehen"),icon:"walk",crit:()=>[
+    C("wind",90,50,0,{wind:defWind("all")}),C("gusts",110,70,0),C("rain",12,3,0),C("ptype",6,2,0,{dyn:true}),
+    C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
+    C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.05,.5),C("dark",2,1,0),C("aqi",300,100,0),C("hum",100,90,50,{on:false})],
+    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:50}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Reflektoren"),"dark",1)]}
 };
 const uid=()=>"x"+Math.random().toString(36).slice(2,9);
-function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:5}}
+function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:6}}
 
 // ---- Gespeicherte Einstellungen ----
 // Schlüssel nie ändern: sonst sind Einstellungen und alte Sicherungen weg
 const KEY="nice2bike-v1";
-const defaults=()=>({v:1,active:"p1",places:[],gps:null,profiles:[mkProfile("fahrrad","p1"),mkProfile("wandern","p2")]});
+const defaults=()=>({v:1,active:"p1",places:[],gps:null,profiles:[mkProfile("fahrrad","p1"),mkProfile("wandern","p2"),mkProfile("spazieren","p3")],mig:6});
 function valid(o){return o&&o.v===1&&Array.isArray(o.profiles)&&o.profiles.length>0&&Array.isArray(o.places)}
 // Fehlende Kriterien (ältere Stände) aus der Fahrrad-Vorlage ergänzen, ausgeschaltet
 function repair(o){
@@ -620,7 +626,7 @@ function repair(o){
   if(!o.profiles.length)throw new Error("no profiles");
   for(const p of o.profiles){
     if(typeof p.name!=="string"||!p.name.trim())p.name=TPL.fahrrad.name();
-    if(!["bike","hike","dot"].includes(p.icon))p.icon="dot";
+    if(!["bike","hike","walk","dot"].includes(p.icon))p.icon="dot";
     if(p.loc!=="gps"&&!o.places.some(x=>x.id===p.loc))p.loc="gps";
     if(p.season!=="auto"&&!SEAM[p.season])p.season="auto";
     // Kriterien einer neueren oder kaputten Sicherung: unbekannte und doppelte weg, fehlende Felder aus der Vorlage
@@ -638,7 +644,7 @@ function repair(o){
     w.wind.hin={...dw.hin,...w.wind.hin};w.wind.rueck={...dw.rueck,...w.wind.rueck};
     const H=p.hours||{};if(!(H.from>=0&&H.to<=23&&H.from<=H.to&&[1,2,3].includes(H.step)))p.hours={from:6,to:20,step:2};
     if(!fin(p.ahead))p.ahead=3;
-    if(!Array.isArray(p.gear))p.gear=p.icon==="hike"?TPL.wandern.gear():p.icon==="bike"?TPL.fahrrad.gear():[];
+    if(!Array.isArray(p.gear))p.gear=p.icon==="hike"?TPL.wandern.gear():p.icon==="walk"?TPL.spazieren.gear():p.icon==="bike"?TPL.fahrrad.gear():[];
     p.gear=p.gear.filter(g=>g&&KAT[g.k]&&fin(g.val)&&typeof g.n==="string");
     for(const g of p.gear){if(!g.id)g.id=G("","feel",0).id;if(g.not&&!(KAT[g.not.k]&&fin(g.not.val)))g.not=null;if(g.not===undefined)g.not=/schirm|umbrella/i.test(g.n)?{k:"gusts",val:45}:null;
       // Einmalig für ältere Profile: Regenjacke erst ab 1 mm/h und nicht bei Wärme; danach bleiben eigene Änderungen unangetastet
@@ -648,12 +654,17 @@ function repair(o){
       if((p.mig||0)<3&&g.n==="Stirnband oder Mütze")g.n="Mütze"}
     // Einmalig: Dunkelheit ist neu, beim Wandern im Radar, beim Rad nur für die Reflektoren; Sicht fürs Rad nur noch bei dichtem Nebel
     const dk=p.crit.find(c=>c.k==="dark");
-    if((p.mig||0)<5&&dk)dk.on=p.icon==="hike"||(p.icon!=="bike"&&dk.on);
-    if((p.mig||0)<4&&["bike","hike"].includes(p.icon)){
+    if((p.mig||0)<5&&dk)dk.on=p.icon==="hike"||p.icon==="walk"||(p.icon!=="bike"&&dk.on);
+    if((p.mig||0)<4&&["bike","hike","walk"].includes(p.icon)){
       if(!p.gear.some(g=>g.k==="dark"))p.gear.push(G(tx("Reflektoren"),"dark",1));
       const v=p.crit.find(c=>c.k==="vis");if(p.icon==="bike"&&v&&v.ext===0&&v.thr===1&&v.perf===10){v.thr=.1;v.perf=1}}
-    p.mig=5;
+    // Wandern: Sicht erst bei dichtem Nebel ein Problem
+    const v=p.crit.find(c=>c.k==="vis");if((p.mig||0)<6&&p.icon==="hike"&&v&&v.ext===0&&v.thr===5&&v.perf===20){v.thr=.2;v.perf=1}
+    p.mig=6;
   }
+  // Einmalig: Spazierengehen kommt als drittes Profil dazu; gelöscht bleibt es weg
+  if((o.mig||0)<6&&!o.profiles.some(p=>p.icon==="walk"))o.profiles.push(mkProfile("spazieren"));
+  o.mig=6;
   if(!o.profiles.some(p=>p.id===o.active))o.active=o.profiles[0].id;
   return o;
 }
@@ -673,6 +684,7 @@ function setLang(){
 setLang();
 S=repair(valid(S)?S:defaults());
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+save();  // einmalige Anpassungen aus repair() gleich festhalten
 const prof=()=>S.profiles.find(p=>p.id===S.active);
 const shortName=n=>n.replace(/\s*\(.*\)\s*$/,"");
 
@@ -936,6 +948,8 @@ function animRadar(a,b){
 const IC={
   // Fahrrad: Maki „bicycle“ von Mapbox (CC0), gefüllt; FILL wird zur Strichfarbe
   bike:`<path fill="FILL" stroke="none" transform="translate(.75 .5) scale(1.5)" d="M7.5 2c-.676-.01-.676 1.01 0 1H9v1.266L6.197 6.6L5.223 4H5.5c.676.01.676-1.01 0-1h-2c-.676-.01-.676 1.01 0 1h.652l.891 2.375A3.45 3.45 0 0 0 3.5 6C1.573 6 0 7.573 0 9.5S1.573 13 3.5 13S7 11.427 7 9.5c0-.67-.2-1.291-.53-1.824l2.821-2.35l.463 1.16C8.71 7.094 8 8.211 8 9.5c0 1.927 1.573 3.5 3.5 3.5S15 11.427 15 9.5S13.427 6 11.5 6c-.283 0-.554.043-.818.107L10 4.402V2.5a.5.5 0 0 0-.5-.5zm-4 5a2.48 2.48 0 0 1 1.555.553L3.18 9.115c-.511.427.128 1.195.64.77l1.875-1.563c.188.352.305.75.305 1.178C6 10.887 4.887 12 3.5 12S1 10.887 1 9.5S2.113 7 3.5 7m8 0C12.887 7 14 8.113 14 9.5S12.887 12 11.5 12S9 10.887 9 9.5a2.49 2.49 0 0 1 1.125-2.088l.91 2.274c.246.623 1.18.25.93-.372l-.908-2.27C11.2 7.02 11.348 7 11.5 7"/>`,
+  // Spazieren: Pinhead „person-walking“ (CC0), gefüllt
+  walk:`<path fill="FILL" stroke="none" transform="scale(1.6)" d="M9.38 1.96c0 .8-.7 1.46-1.57 1.46c-.86 0-1.56-.66-1.56-1.46c0-.81.7-1.46 1.56-1.46c.87 0 1.57.65 1.57 1.46M6.25 4h.94l5.31 3.79v.88h-.62L8.75 6.41v2.26L10 11l1.25 2.92l-.62.58H10l-1.25-2.92l-2.5-3.5V5.37L4.69 6.63L3.44 8.67H2.5v-.59l.94-1.75zm.53 6.07L5.33 14.5h-.64l-.63-.58l1.76-4.93z"/>`,
   hike:`<path d="M3 20l6.5-11 4 6 2.5-3.5L21 20z"/><path d="M8 13l1.5 1.5L11 13"/>`,
   dot:`<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>`,
   pin:`<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>`,

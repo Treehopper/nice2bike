@@ -184,7 +184,7 @@ test.describe("Settings", () => {
     await expect(page.locator(".crit.dim")).toHaveCount(12);
     page.once("dialog", d => d.accept());
     await page.getByRole("button", { name: /löschen/ }).click();
-    await expect(page.locator(".pcard")).toHaveCount(2);
+    await expect(page.locator(".pcard")).toHaveCount(3);
   });
 });
 
@@ -355,10 +355,49 @@ test.describe("Darkness", () => {
     await expect(radarLabel(page, "Licht")).toHaveCount(0);  // aktiv ist das Rad-Profil
     const S = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")));
     for (const p of S.profiles) {
-      expect(p.crit.find(c => c.k === "dark").on).toBe(p.icon === "hike");
+      expect(p.crit.find(c => c.k === "dark").on).toBe(p.icon !== "bike");
       expect(p.gear.filter(g => g.k === "dark").map(g => g.n)).toEqual(["Reflektoren"]);
     }
     const bike = S.profiles.find(p => p.icon === "bike").crit.find(c => c.k === "vis");
     expect([bike.thr, bike.perf]).toEqual([0.1, 1]);
+  });
+});
+
+test.describe("Walking", () => {
+  test("is the third profile, with fog, rain and wind tolerated longer than hiking", async ({ page }) => {
+    await open(page, "#profile");
+    await expect(page.locator(".pcard")).toHaveText([/Fahrrad/, /Wandern/, /Spazierengehen/]);
+    const S = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")));
+    const thr = (icon, k) => S.profiles.find(p => p.icon === icon).crit.find(c => c.k === k).thr;
+    for (const k of ["vis"]) expect(thr("walk", k)).toBeLessThan(thr("hike", k));
+    for (const k of ["rain", "wind", "gusts"]) expect(thr("walk", k)).toBeGreaterThan(thr("hike", k));
+    expect(thr("hike", "vis")).toBe(0.2);
+  });
+
+  test("older settings get the walking profile once and the new hiking visibility", async ({ page }) => {
+    await open(page);
+    await expect(page.locator(".radar .rl")).not.toHaveCount(0);
+    await page.evaluate(() => {
+      const S = JSON.parse(localStorage.getItem("nice2bike-v1"));
+      delete S.mig;
+      S.profiles = S.profiles.filter(p => p.icon !== "walk");
+      const h = S.profiles.find(p => p.icon === "hike");
+      h.mig = 5;
+      Object.assign(h.crit.find(c => c.k === "vis"), { ext: 0, thr: 5, perf: 20 });
+      localStorage.setItem("nice2bike-v1", JSON.stringify(S));
+    });
+    await page.goto("./#profile");
+    await page.reload();
+    await expect(page.locator(".pcard")).toHaveCount(3);
+    const S = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")));
+    expect(S.profiles.find(p => p.icon === "hike").crit.find(c => c.k === "vis").thr).toBe(0.2);
+    // gelöscht bleibt es weg
+    await page.evaluate(() => {
+      const S = JSON.parse(localStorage.getItem("nice2bike-v1"));
+      S.profiles = S.profiles.filter(p => p.icon !== "walk");
+      localStorage.setItem("nice2bike-v1", JSON.stringify(S));
+    });
+    await page.reload();
+    await expect(page.locator(".pcard")).toHaveCount(2);
   });
 });

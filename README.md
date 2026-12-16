@@ -10,7 +10,7 @@ Live: <https://www.hohenegger.eu/nice2bike/>
   - **Mitnehmen:** per-profile list of things to take (gloves ≤ 5 °C, scarf ≤ 3 °C, hat ≤ 3 °C felt temperature, rain jacket, reflectors from dusk; for hiking umbrella, hat, gloves, sun cream, reflectors). An item shows up as soon as its criterion reaches the item's trigger value in the selected hour or within the look-ahead ("ab 17 Uhr"). Edit the list on *Schwellen*: name, criterion and trigger value; the criterion's threshold is shown for comparison. It counts even if the criterion is switched off on the radar. Each item can have an exclusion ("nicht bei"): the umbrella is not recommended with gusts from 45 km/h, the rain jacket (from 1 mm/h) not from 18 °C air temperature, and shows up crossed out with the gust speed instead.
   - **Change arrows:** if an axis crosses its threshold within the next hours (default 3, set per profile, 0 = off), an arrow runs from the current point to the value of that hour: inward and red = gets worse, outward and green = recovers. The label and the list below name the hour.
 - **Woche:** grid of the next 7 days × the profile's hours. Colour = worst axis of that hour, number = violated thresholds. Per day: temperature range, precipitation and the longest stretch without violations ("ok 10–16 Uhr"). Tap a cell to open that day and hour in the *Radar* tab ("‹ zurück zu heute" or tapping the Radar tab returns to today). Air quality only covers about 5 days.
-- **Profile:** activity profiles (templates *Fahrrad (Alltag)* and *Wandern*), new profile from scratch or from a template, backup as a code or a file, install help, colour palette for the scale (Standard, Rot-Grün-sicher for protanopia/deuteranopia, Blau-Gelb-sicher for tritanopia), language.
+- **Profile:** activity profiles (templates *Fahrrad (Alltag)*, *Wandern* and *Spazierengehen*), new profile from scratch or from a template, backup as a code or a file, install help, colour palette for the scale (Standard, Rot-Grün-sicher for protanopia/deuteranopia, Blau-Gelb-sicher for tritanopia), language.
 - **Schwellen:** location, season (auto or by hand), hour range (default 06–20 every 2 hours, adjustable), look-ahead for change arrows, all criteria with on/off switch.
 - **Kriterium:** extreme / threshold / perfect, upper or lower limit or window (min–max), months, exception for paused criteria. For wind also direction rules (all directions, relative to direction of travel with outward/return trip, or a fixed compass direction) and the sector in a compass control.
 - **Standort:** current location (GPS) or a saved place per profile: search by name, or save the current GPS position under a name.
@@ -54,7 +54,8 @@ All of them send permissive CORS headers, so the page can call them directly fro
 - **Precipitation type** is shown on the radar (unless *Nur bei Bedarf zeigen* is switched off on its criterion page; then it is always shown) only when it reports more than rain (snow, sleet, freezing rain, hail), violates its threshold or crosses it within the look-ahead. Otherwise the rain axis is enough. It is ranked: none < drizzle < rain < snow < sleet < freezing rain < hail (from the WMO weather code plus rain and snowfall amounts).
 - **Ice risk (Glätte %)** is an **estimate**, not a measurement: risk = cold ground × wetness. Cold ground starts at 1 °C soil temperature and is full at −2 °C. Wetness comes from rain in the last 3 hours, fresh snow, a wet road from the last 12 hours, or hoarfrost (air close to dew point with frozen ground). Freezing rain or drizzle counts as 100 %.
 - **Darkness (Licht):** Tag, Dämmerung or Dunkel at the middle of the hour, from the sun's position at the location (calculated in the app, no API): day while the sun is above the horizon, twilight down to 6° below it (civil twilight), dark after that. On the radar by default only for hiking (twilight is accepted, darkness is a violation); for cycling it is switched off but still drives the reflectors on the *Mitnehmen* list, as switched-off criteria do. Sunrise and sunset under the hour bar come from the same calculation.
-- **Visibility:** for cycling only thick fog matters: the bike template's threshold is 100 m (perfect from 1 km). Hiking keeps 5 km for the view.
+- **Visibility:** for cycling only thick fog matters: the bike template's threshold is 100 m (perfect from 1 km). Hiking accepts down to 200 m (perfect from 1 km), walking down to 50 m (perfect from 500 m).
+- **Walking (Spazierengehen):** like hiking, but more rain (3 mm/h), wind (50 km/h) and gusts (70 km/h) are fine.
 - **Headwind:** wind counts only inside the sector around the direction of travel. With *Nur Gegenwind-Anteil zählen*, it counts as speed × cos(angle). Outside the trip times the full wind speed counts.
 
 ## Tests
@@ -75,7 +76,7 @@ npm test
 - **Rating option** "Harte Grenze / Nur Hinweis": hidden until it has a new meaning.
 - **Tailwind as a bonus** (wind screen in the design): left out. With perfect = 0 km/h the axis is already fully green without wind, so the option would have no effect.
 - **"+ Kriterium hinzufügen":** every profile contains all criteria, switched on or off, so the button is left out.
-- **Templates:** only Fahrrad and Wandern. Rennrad, Laufen, Segeln, Skitour could follow.
+- **Templates:** Fahrrad, Wandern and Spazierengehen. Rennrad, Laufen, Segeln, Skitour could follow.
 - **Forecast along a route** (see the design README).
 
 ## Deploy
@@ -88,7 +89,7 @@ Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY
 
 Warnings: Deutscher Wetterdienst, via Bright Sky.
 
-Bike symbol: [Maki](https://github.com/mapbox/maki) `bicycle` by Mapbox, CC0 (public domain).
+Bike symbol: [Maki](https://github.com/mapbox/maki) `bicycle` by Mapbox; walking symbol: [Pinhead](https://github.com/waysidemapping/pinhead) `person-walking`. Both CC0 (public domain).
 
 ## License
 
