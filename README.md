@@ -6,8 +6,8 @@ Weather app for cycling and hiking. For each hour it shows a radar chart of your
 
 Live: <https://www.hohenegger.eu/nice2bike/>
 
-- **Radar** (tab; the title shows Heute, Morgen or the weekday): radar for the selected hour, official DWD warnings, hour selector (past hours are hidden; the running step stays), list of violated thresholds, season note. After the last hour of the day it switches to tomorrow.
-  - **Mitnehmen:** per-profile list of things to take (gloves ≤ 5 °C, scarf ≤ 3 °C, hat ≤ 3 °C felt temperature, rain jacket; for hiking umbrella, hat, gloves, sun cream). An item shows up as soon as its criterion reaches the item's trigger value in the selected hour or within the look-ahead ("ab 17 Uhr"). Edit the list on *Schwellen*: name, criterion and trigger value; the criterion's threshold is shown for comparison. It counts even if the criterion is switched off on the radar. Each item can have an exclusion ("nicht bei"): the umbrella is not recommended with gusts from 45 km/h, the rain jacket (from 1 mm/h) not from 18 °C air temperature, and shows up crossed out with the gust speed instead.
+- **Radar** (tab; the title shows Heute, Morgen or the weekday): radar for the selected hour, official DWD warnings, sunrise and sunset, hour selector (past hours are hidden; the running step stays), list of violated thresholds, season note. After the last hour of the day it switches to tomorrow.
+  - **Mitnehmen:** per-profile list of things to take (gloves ≤ 5 °C, scarf ≤ 3 °C, hat ≤ 3 °C felt temperature, rain jacket, reflectors from dusk; for hiking umbrella, hat, gloves, sun cream, reflectors). An item shows up as soon as its criterion reaches the item's trigger value in the selected hour or within the look-ahead ("ab 17 Uhr"). Edit the list on *Schwellen*: name, criterion and trigger value; the criterion's threshold is shown for comparison. It counts even if the criterion is switched off on the radar. Each item can have an exclusion ("nicht bei"): the umbrella is not recommended with gusts from 45 km/h, the rain jacket (from 1 mm/h) not from 18 °C air temperature, and shows up crossed out with the gust speed instead.
   - **Change arrows:** if an axis crosses its threshold within the next hours (default 3, set per profile, 0 = off), an arrow runs from the current point to the value of that hour: inward and red = gets worse, outward and green = recovers. The label and the list below name the hour.
 - **Woche:** grid of the next 7 days × the profile's hours. Colour = worst axis of that hour, number = violated thresholds. Per day: temperature range, precipitation and the longest stretch without violations ("ok 10–16 Uhr"). Tap a cell to open that day and hour in the *Radar* tab ("‹ zurück zu heute" or tapping the Radar tab returns to today). Air quality only covers about 5 days.
 - **Profile:** activity profiles (templates *Fahrrad (Alltag)* and *Wandern*), new profile from scratch or from a template, backup as a code or a file, install help, colour palette for the scale (Standard, Rot-Grün-sicher for protanopia/deuteranopia, Blau-Gelb-sicher for tritanopia), language.
@@ -53,6 +53,8 @@ All of them send permissive CORS headers, so the page can call them directly fro
 
 - **Precipitation type** is shown on the radar (unless *Nur bei Bedarf zeigen* is switched off on its criterion page; then it is always shown) only when it reports more than rain (snow, sleet, freezing rain, hail), violates its threshold or crosses it within the look-ahead. Otherwise the rain axis is enough. It is ranked: none < drizzle < rain < snow < sleet < freezing rain < hail (from the WMO weather code plus rain and snowfall amounts).
 - **Ice risk (Glätte %)** is an **estimate**, not a measurement: risk = cold ground × wetness. Cold ground starts at 1 °C soil temperature and is full at −2 °C. Wetness comes from rain in the last 3 hours, fresh snow, a wet road from the last 12 hours, or hoarfrost (air close to dew point with frozen ground). Freezing rain or drizzle counts as 100 %.
+- **Darkness (Licht):** Tag, Dämmerung or Dunkel at the middle of the hour, from the sun's position at the location (calculated in the app, no API): day while the sun is above the horizon, twilight down to 6° below it (civil twilight), dark after that. The templates accept twilight and count darkness as a violation. Sunrise and sunset under the hour bar come from the same calculation.
+- **Visibility:** for cycling only thick fog matters: the bike template's threshold is 100 m (perfect from 1 km). Hiking keeps 5 km for the view.
 - **Headwind:** wind counts only inside the sector around the direction of travel. With *Nur Gegenwind-Anteil zählen*, it counts as speed × cos(angle). Outside the trip times the full wind speed counts.
 
 ## Tests
@@ -85,6 +87,8 @@ GitHub Pages: push this repository, then **Settings → Pages → Deploy from a 
 Weather data by [Open-Meteo.com](https://open-meteo.com/), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The underlying forecast models include the Deutscher Wetterdienst (DWD). Open-Meteo's free API is for **non-commercial use** only.
 
 Warnings: Deutscher Wetterdienst, via Bright Sky.
+
+Bike symbol: [Maki](https://github.com/mapbox/maki) `bicycle` by Mapbox, CC0 (public domain).
 
 ## License
 

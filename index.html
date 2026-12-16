@@ -74,6 +74,7 @@ h1{font-family:"Space Grotesk",Inter,sans-serif;font-size:26px;font-weight:600;m
 .opt b,.row b{font-weight:600}.opt small,.row small{display:block;color:var(--mute);font-size:13px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;font-size:13px;line-height:1.4}
 .row+.row{border-top:1px solid var(--sep)}
+.sunl{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mute);margin:10px 0 0}
 .info{display:flex;gap:10px;align-items:flex-start;background:var(--info-bg);color:var(--info-ink);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.45;margin-top:12px}
 .info svg{flex:none;margin-top:1px}
 .field{display:block;width:100%;margin-top:4px;height:44px;border-radius:10px;border:1px solid var(--field);background:var(--card);padding:0 10px}
@@ -223,7 +224,7 @@ input[type=range]{width:100%;accent-color:var(--ink);margin-top:8px}
 <nav class="tabs" aria-label="Hauptnavigation"><div class="in">
   <a href="#heute" data-tab="heute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8.6 6.2-3.3 10.1H6.7L3.4 9.2z"/><path d="M12 8l4 3.5-1.8 4.5H9.5L8 11.5z" fill="currentColor" fill-opacity=".25"/></svg><span data-t="Radar">Radar</span></a>
   <a href="#woche" data-tab="woche"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M7.5 14h2M11 14h2M14.5 14h2M7.5 17h2M11 17h2" stroke-width="2.2"/></svg><span data-t="Woche">Woche</span></a>
-  <a href="#profile" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h6l3 8M9.5 9L8 6H6M12 17l4.3-10M14.6 6.6h3.6"/></svg><span data-t="Profile">Profile</span></a>
+  <a href="#profile" data-tab="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" transform="translate(.75 .5) scale(1.5)" d="M7.5 2c-.676-.01-.676 1.01 0 1H9v1.266L6.197 6.6L5.223 4H5.5c.676.01.676-1.01 0-1h-2c-.676-.01-.676 1.01 0 1h.652l.891 2.375A3.45 3.45 0 0 0 3.5 6C1.573 6 0 7.573 0 9.5S1.573 13 3.5 13S7 11.427 7 9.5c0-.67-.2-1.291-.53-1.824l2.821-2.35l.463 1.16C8.71 7.094 8 8.211 8 9.5c0 1.927 1.573 3.5 3.5 3.5S15 11.427 15 9.5S13.427 6 11.5 6c-.283 0-.554.043-.818.107L10 4.402V2.5a.5.5 0 0 0-.5-.5zm-4 5a2.48 2.48 0 0 1 1.555.553L3.18 9.115c-.511.427.128 1.195.64.77l1.875-1.563c.188.352.305.75.305 1.178C6 10.887 4.887 12 3.5 12S1 10.887 1 9.5S2.113 7 3.5 7m8 0C12.887 7 14 8.113 14 9.5S12.887 12 11.5 12S9 10.887 9 9.5a2.49 2.49 0 0 1 1.125-2.088l.91 2.274c.246.623 1.18.25.93-.372l-.908-2.27C11.2 7.02 11.348 7 11.5 7"/></svg><span data-t="Profile">Profile</span></a>
   <a href="#schwellen" data-tab="schwellen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span data-t="Schwellen">Schwellen</span></a>
 </div></nav>
 
@@ -404,6 +405,8 @@ const EN={
 "Als App installieren":"Install as an app",
 "Vom Startbildschirm aus bekommt nice2bike deinen Standort (GPS) und läuft ohne Browserleiste.":"Started from the home screen, nice2bike gets your location (GPS) and runs without the browser bar.",
 "Später":"Later",
+"Dunkelheit":"Darkness","Licht":"Light","Tag":"Day","Dämmerung":"Twilight","Dunkel":"Dark","Reflektoren":"Reflectors",
+"Sonnenaufgang {a} · Sonnenuntergang {b}":"Sunrise {a} · sunset {b}",
 "Nur bei Bedarf zeigen":"Show only when needed",
 "Bei Regen, Niesel oder trockenem Wetter ausgeblendet, die Regen-Achse reicht dann. Aus: immer im Radar.":"Hidden with rain, drizzle or dry weather, when the rain axis is enough. Off: always on the radar.",
 "Mit einem Tipp öffnen, ohne Browserleiste. Offline zeigt die App die zuletzt geladenen Daten.":"Opens with one tap, without browser bars. Offline, the app shows the last loaded data.",
@@ -557,6 +560,7 @@ const angDiff=(a,b)=>{const d=Math.abs(((a-b)%360+360)%360);return d>180?360-d:d
 // ---- Kriterien ----
 // n = Name, s = Kurzname am Radar; setLang() übersetzt aus de
 const PT_DE=["keiner","Niesel","Regen","Schnee","Schneeregen","gefr. Regen","Hagel"],PT=[];
+const DK_DE=["Tag","Dämmerung","Dunkel"],DK=[];
 const KAT={
   wind:{de:["Wind","Wind"],u:"km/h",d:0},
   gusts:{de:["Böen","Böen"],u:"km/h",d:0},
@@ -567,6 +571,7 @@ const KAT={
   ice:{de:["Glätte","Glätte"],u:"%",d:0},
   uv:{de:["UV-Index","UV"],u:"",d:0},
   vis:{de:["Sichtweite","Sicht"],u:"km",d:1},
+  dark:{de:["Dunkelheit","Licht"],u:"",d:0,labels:DK},
   aqi:{de:["Luftqualität","Luft"],u:"AQI",d:0},
   hum:{de:["Luftfeuchtigkeit","Feuchte"],u:"%",d:0}
 };
@@ -591,16 +596,16 @@ const TPL={
   fahrrad:{name:()=>tx("Fahrrad (Alltag)"),icon:"bike",crit:()=>[
     C("wind",60,24,0,{wind:defWind("rel")}),C("gusts",90,40,0),C("rain",10,2.5,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-20,-4,15),C("heat",40,32,22,{months:months(1)}),C("ice",100,30,0,{months:months(2,3)}),
-    C("uv",11,5,0,{months:months(0,1),exc:{on:true,val:6}}),C("vis",0,1,10),C("aqi",300,150,0),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18})]},
+    C("uv",11,5,0,{months:months(0,1),exc:{on:true,val:6}}),C("vis",0,.1,1),C("dark",2,1,0),C("aqi",300,150,0),C("hum",100,90,50,{on:false})],
+    gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18}),G(tx("Reflektoren"),"dark",1)]},
   wandern:{name:()=>tx("Wandern"),icon:"hike",crit:()=>[
     C("wind",80,40,0,{wind:defWind("all")}),C("gusts",100,60,0),C("rain",8,1,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
-    C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,5,20),C("aqi",300,100,0),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4)]}
+    C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,5,20),C("dark",2,1,0),C("aqi",300,100,0),C("hum",100,90,50,{on:false})],
+    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Reflektoren"),"dark",1)]}
 };
 const uid=()=>"x"+Math.random().toString(36).slice(2,9);
-function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:3}}
+function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:4}}
 
 // ---- Gespeicherte Einstellungen ----
 // Schlüssel nie ändern: sonst sind Einstellungen und alte Sicherungen weg
@@ -641,7 +646,12 @@ function repair(o){
       // Fahrtwind kühlt den Kopf: auf dem Rad schon ab 3 °C gefühlt
       if((p.mig||0)<2&&p.icon==="bike"&&g.n==="Mütze"&&g.k==="feel"&&g.val===0)g.val=3;
       if((p.mig||0)<3&&g.n==="Stirnband oder Mütze")g.n="Mütze"}
-    p.mig=3;
+    // Einmalig: Dunkelheit ist neu und gleich an, Reflektoren kommen auf die Liste; Sicht fürs Rad nur noch bei dichtem Nebel
+    if((p.mig||0)<4&&["bike","hike"].includes(p.icon)){
+      const dk=p.crit.find(c=>c.k==="dark");if(dk)dk.on=true;
+      if(!p.gear.some(g=>g.k==="dark"))p.gear.push(G(tx("Reflektoren"),"dark",1));
+      const v=p.crit.find(c=>c.k==="vis");if(p.icon==="bike"&&v&&v.ext===0&&v.thr===1&&v.perf===10){v.thr=.1;v.perf=1}}
+    p.mig=4;
   }
   if(!o.profiles.some(p=>p.id===o.active))o.active=o.profiles[0].id;
   return o;
@@ -652,7 +662,7 @@ function setLang(){
   const pick=(navigator.languages||[navigator.language||""]).map(l=>String(l).slice(0,2).toLowerCase()).find(l=>l==="de"||l==="en");
   LANG=S&&(S.lang==="de"||S.lang==="en")?S.lang:pick||"en";
   document.documentElement.lang=LANG;document.title=tx("nice2bike – Wetter-Radar");
-  PT.splice(0,PT.length,...PT_DE.map(x=>tx(x)));SEA.splice(0,4,...SEA_DE.map(x=>tx(x)));
+  PT.splice(0,PT.length,...PT_DE.map(x=>tx(x)));DK.splice(0,DK.length,...DK_DE.map(x=>tx(x)));SEA.splice(0,4,...SEA_DE.map(x=>tx(x)));
   for(const K of Object.values(KAT)){K.n=tx(K.de[0]);K.s=tx(K.de[1])}
   for(let m=0;m<12;m++){const d=new Date(2026,m,1);MONL[m]=d.toLocaleDateString(LOC(),{month:"long"});MON[m]=d.toLocaleDateString(LOC(),{month:"short"}).replace(".","").slice(0,3)}
   for(const D of DIRS){D[0]=tx(D[3]);D[2]=tx(D[4])}
@@ -717,6 +727,24 @@ function windEff(w,speed,from,hour){
   if(a>w.sector)return {v:0,ign:a>90?tx("Rückenwind"):tx("Seitenwind")};
   return {v:w.comp?speed*Math.cos(a*Math.PI/180):speed,head:w.dir==="rel"};
 }
+// ---- Sonne: Höhe über dem Horizont (Näherung, etwa 1° genau), daraus Tag, Dämmerung oder dunkel ----
+const RAD=Math.PI/180;
+function sunAlt(lat,lon,u){
+  const d=(u-946728000)/86400,g=(357.529+.98560028*d)*RAD,q=280.459+.98564736*d;
+  const L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*RAD,e=(23.439-3.6e-7*d)*RAD;
+  const ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L));
+  const ha=((18.697374558+24.06570982441908*d)*15+lon)*RAD-ra;
+  return Math.asin(Math.sin(lat*RAD)*Math.sin(dec)+Math.cos(lat*RAD)*Math.cos(dec)*Math.cos(ha))/RAD;
+}
+// Mitte der Stunde: 0 Tag, 1 bürgerliche Dämmerung (Sonne bis 6° unter dem Horizont), 2 dunkel
+const light=(lat,lon,u)=>{const a=sunAlt(lat,lon,u+1800);return a>-.833?0:a>-6?1:2};
+// Auf- und Untergang am Tag d (lokale Mitternacht): Zehn-Minuten-Raster, dann linear eingegrenzt
+function sunTimes(lat,lon,d){
+  const t0=d.getTime()/1000,f=u=>sunAlt(lat,lon,u)+.833,out={};
+  for(let u=t0;u<t0+86400;u+=600){const a=f(u),b=f(u+600);
+    if((a<0)!==(b<0)){const x=u+600*a/(a-b);if(a<0)out.rise??=x;else out.set=x}}
+  return out;
+}
 function value(k,H,A,i,u){
   const g=n=>H[n]?.[i]??null;
   switch(k){
@@ -726,6 +754,7 @@ function value(k,H,A,i,u){
     case"vis":{const v=g("visibility");return v==null?null:v/1000}
     case"aqi":{if(!A||!A.time)return null;const j=Math.round((u-A.time[0])/3600);return A.us_aqi?.[j]??null}
     case"hum":return g("relative_humidity_2m");
+    case"dark":return H.lat==null?null:light(H.lat,H.lon,u);
   }
   return null;
 }
@@ -904,7 +933,8 @@ function animRadar(a,b){
 
 // ---- Symbole ----
 const IC={
-  bike:`<circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h6l3 8M9.5 9L8 6H6M12 17l4.3-10M14.6 6.6h3.6"/>`,
+  // Fahrrad: Maki „bicycle“ von Mapbox (CC0), gefüllt; FILL wird zur Strichfarbe
+  bike:`<path fill="FILL" stroke="none" transform="translate(.75 .5) scale(1.5)" d="M7.5 2c-.676-.01-.676 1.01 0 1H9v1.266L6.197 6.6L5.223 4H5.5c.676.01.676-1.01 0-1h-2c-.676-.01-.676 1.01 0 1h.652l.891 2.375A3.45 3.45 0 0 0 3.5 6C1.573 6 0 7.573 0 9.5S1.573 13 3.5 13S7 11.427 7 9.5c0-.67-.2-1.291-.53-1.824l2.821-2.35l.463 1.16C8.71 7.094 8 8.211 8 9.5c0 1.927 1.573 3.5 3.5 3.5S15 11.427 15 9.5S13.427 6 11.5 6c-.283 0-.554.043-.818.107L10 4.402V2.5a.5.5 0 0 0-.5-.5zm-4 5a2.48 2.48 0 0 1 1.555.553L3.18 9.115c-.511.427.128 1.195.64.77l1.875-1.563c.188.352.305.75.305 1.178C6 10.887 4.887 12 3.5 12S1 10.887 1 9.5S2.113 7 3.5 7m8 0C12.887 7 14 8.113 14 9.5S12.887 12 11.5 12S9 10.887 9 9.5a2.49 2.49 0 0 1 1.125-2.088l.91 2.274c.246.623 1.18.25.93-.372l-.908-2.27C11.2 7.02 11.348 7 11.5 7"/>`,
   hike:`<path d="M3 20l6.5-11 4 6 2.5-3.5L21 20z"/><path d="M8 13l1.5 1.5L11 13"/>`,
   dot:`<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>`,
   pin:`<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>`,
@@ -918,7 +948,7 @@ const IC={
   search:`<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>`,
   chev:`<path d="M6 9l6 6 6-6"/>`
 };
-const svg=(k,sz=20,stroke="currentColor",w=1.8)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const svg=(k,sz=20,stroke="currentColor",w=1.8)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k].replace(/FILL/g,stroke)}</svg>`;
 const placeIcon=n=>/zuhause|daheim|home/i.test(n)?"home":/arbeit|büro|work|office/i.test(n)?"work":"pin";
 
 // ---- Wetterdaten ----
@@ -955,6 +985,7 @@ async function load(){
   // Zeitpunkt der Daten: bei der Offline-Kopie der des Speicherns (setzt der Service Worker)
   const at=+f.value.at||Date.now();
   if(!W||W.key!==key)ui.slot=null;
+  f.value.hourly.lat=loc.lat;f.value.hourly.lon=loc.lon;
   W={key,loc,H:f.value.hourly,A:a.status==="fulfilled"?a.value.hourly:null,alerts:w.status==="fulfilled"?w.value:null,at};
   if(dataView())render();
 }
@@ -1024,6 +1055,8 @@ function viewHeute(){
   h+=`<div class="slots${hrs.length>6?" scroll":""}" role="group" aria-label="${tx("Stunde wählen")}" style="margin-top:16px;${hrs.length>6?"":`grid-template-columns:repeat(${hrs.length},minmax(0,1fr))`}">`+
     ev.map((x,k)=>{const nf=x?x.axes.filter(a=>a.s<T).length:0,mn=x&&x.axes.length?Math.min(...x.axes.map(a=>a.s)):1;
       return `<button class="slot" data-act="slot" data-i="${k}" aria-pressed="${k===ui.slot}"><span class="h">${hh(hrs[k])}:00</span><i style="background:${x?col(mn):"var(--grid)"}"></i><small style="color:${!x?"var(--mute)":nf?"var(--bad)":"var(--ok)"}">${!x?"–":nf?tx("{n} verletzt",{n:nf}):tx("alles ok")}</small></button>`}).join("")+`</div>`;
+  const st=sunTimes(W.loc.lat,W.loc.lon,d),ft=x=>new Date(x*1000).toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"});
+  if(st.rise&&st.set)h+=`<p class="sunl">${svg("sun",16)}${tx("Sonnenaufgang {a} · Sonnenuntergang {b}",{a:ft(st.rise),b:ft(st.set)})}</p>`;
   // Unter der Stundenleiste, damit die Leiste nicht springt, wenn die Liste je Stunde wechselt
   const gl=e&&!p.gearOff?gearFor(p,H,W.A,e.i,e.u,e.hr):[];
   if(gl.length)h+=`<div class="gear"><span class="gt">${tx("Mitnehmen")}</span>${gl.map(x=>x.no?`<span class="gi no" aria-label="${esc(tx("{n} nicht empfohlen",{n:x.g.n}))}"><s>${esc(x.g.n)}</s> <small>${esc(gName(x.no.k)+" "+fmtV(x.no.k,x.no.v))}</small></span>`
@@ -1245,7 +1278,7 @@ function viewKriterium(){
   const p=prof(),D=ui.draft,K=KAT[D.k],isPT=!!K.labels,win=D.mode==="win";
   const up=D.mode==="lim"?D.perf<D.thr:true;
   const inp=(f,label,strong)=>{const v=D[f];
-    if(isPT)return `<label class="${strong?"strong":""}">${label}<select class="field${strong?" strong":""}" data-f="${f}">${PT.map((q,i)=>`<option value="${i}"${i===v?" selected":""}>${q}</option>`).join("")}</select></label>`;
+    if(isPT)return `<label class="${strong?"strong":""}">${label}<select class="field${strong?" strong":""}" data-f="${f}">${K.labels.map((q,i)=>`<option value="${i}"${i===v?" selected":""}>${q}</option>`).join("")}</select></label>`;
     return `<label class="${strong?"strong":""}">${label}<input class="field${strong?" strong":""}" data-f="${f}" inputmode="decimal" value="${Number.isFinite(v)?numIn(v,K.d):""}"></label>`};
   let h=`<a class="back" href="#schwellen">‹ ${esc(p.name)}</a>
   <div style="display:flex;justify-content:space-between;align-items:center"><h1>${esc(K.n)}</h1><button class="tg" data-act="d-on" aria-pressed="${D.on}" aria-label="${esc(K.n)}"></button></div>`;

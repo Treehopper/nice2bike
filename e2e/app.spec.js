@@ -134,7 +134,7 @@ test.describe("Woche", () => {
 
   test("names the best time of a day", async ({ page }) => {
     await open(page, "#woche", { over: t => t.day === 16 && t.hour >= 13 ? { precipitation: 4, rain: 4, weather_code: 65 } : {} });
-    await expect(page.locator(".wrow").nth(1).locator(".wh")).toContainText("ok 06–12 Uhr");
+    await expect(page.locator(".wrow").nth(1).locator(".wh")).toContainText("ok 08–12 Uhr");  // 6 Uhr ist im Dezember noch dunkel
   });
 });
 
@@ -181,7 +181,7 @@ test.describe("Settings", () => {
     await page.getByRole("button", { name: "Neues Profil" }).click();
     await expect(page).toHaveURL(/#schwellen$/);
     await expect(page.locator("h1")).toHaveText("Gassi");
-    await expect(page.locator(".crit.dim")).toHaveCount(11);
+    await expect(page.locator(".crit.dim")).toHaveCount(12);
     page.once("dialog", d => d.accept());
     await page.getByRole("button", { name: /löschen/ }).click();
     await expect(page.locator(".pcard")).toHaveCount(2);
@@ -291,5 +291,57 @@ test.describe("Install help and axes", () => {
     await expect(radarLabel(page, "Nieder")).toHaveCount(1);
     await page.reload();
     await expect(radarLabel(page, "Nieder")).toHaveCount(1);
+  });
+});
+
+test.describe("Darkness", () => {
+  test("shows sunrise and sunset and rates the dark hours", async ({ page }) => {
+    await open(page);
+    // München, 15. Dezember: Aufgang etwa 8:00, Untergang etwa 16:20
+    await expect(page.locator(".sunl")).toContainText(/Sonnenaufgang 0(7:5\d|8:0\d) · Sonnenuntergang 16:(1\d|2\d)/);
+    await expect(radarLabel(page, "Licht")).toContainText("Tag");
+    await page.locator(".slot", { hasText: "18:00" }).click();
+    await expect(radarLabel(page, "Licht")).toContainText("Dunkel");
+    await expect(page.locator(".card", { hasText: "Schwellen verletzt" })).toContainText("Licht Dunkel");
+    await expect(page.locator(".gear .gi", { hasText: "Reflektoren" })).toHaveCount(1);
+  });
+
+  test("brings reflectors from dusk on", async ({ page }) => {
+    await open(page);
+    await page.locator(".slot", { hasText: "16:00" }).click();
+    await expect(radarLabel(page, "Licht")).toContainText("Dämmerung");
+    await expect(page.locator(".gear .gi", { hasText: "Reflektoren" })).toHaveCount(1);
+    await page.locator(".slot", { hasText: "12:00" }).click();
+    await expect(page.locator(".gear .gi", { hasText: "Reflektoren" })).toHaveCount(0);
+  });
+
+  test("the darkness threshold can be set to a label", async ({ page }) => {
+    await open(page, "#k=dark");
+    await expect(page.locator('select[data-f="thr"] option')).toHaveText(["Tag", "Dämmerung", "Dunkel"]);
+  });
+
+  test("older profiles get darkness, reflectors and the new bike visibility once", async ({ page }) => {
+    await open(page);
+    await expect(page.locator(".radar .rl")).not.toHaveCount(0);
+    await page.evaluate(() => {
+      const S = JSON.parse(localStorage.getItem("nice2bike-v1"));
+      for (const p of S.profiles) {
+        p.mig = 3;
+        p.crit = p.crit.filter(c => c.k !== "dark");
+        p.gear = p.gear.filter(g => g.k !== "dark");
+        const v = p.crit.find(c => c.k === "vis");
+        if (p.icon === "bike") Object.assign(v, { ext: 0, thr: 1, perf: 10 });
+      }
+      localStorage.setItem("nice2bike-v1", JSON.stringify(S));
+    });
+    await page.reload();
+    await expect(radarLabel(page, "Licht")).toHaveCount(1);
+    const S = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")));
+    for (const p of S.profiles) {
+      expect(p.crit.find(c => c.k === "dark").on).toBe(true);
+      expect(p.gear.filter(g => g.k === "dark").map(g => g.n)).toEqual(["Reflektoren"]);
+    }
+    const bike = S.profiles.find(p => p.icon === "bike").crit.find(c => c.k === "vis");
+    expect([bike.thr, bike.perf]).toEqual([0.1, 1]);
   });
 });
