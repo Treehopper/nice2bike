@@ -404,7 +404,10 @@ const EN={
 "Läuft bereits als App vom Startbildschirm.":"Already running as an app from the home screen.",
 "Als App installieren":"Install as an app",
 "Vom Startbildschirm aus bekommt nice2bike deinen Standort (GPS) und läuft ohne Browserleiste.":"Started from the home screen, nice2bike gets your location (GPS) and runs without the browser bar.",
-"Später":"Later","Spazierengehen":"Walking","Sonnenbrille":"Sunglasses",
+"Später":"Later","Pollenarten":"Pollen types","keine":"none","gering":"low","mäßig":"moderate","stark":"high",
+"Erle":"Alder","Birke":"Birch","Gräser":"Grass","Beifuß":"Mugwort","Ambrosia":"Ragweed","Olive":"Olive",
+"Zählt die stärkste der gewählten Arten. Daten gibt es nur für Europa und etwa vier Tage voraus.":"The strongest of the selected types counts. Data is available for Europe only, about four days ahead.",
+"Mindestens eine Pollenart muss ausgewählt sein.":"At least one pollen type must be selected.","Spazierengehen":"Walking","Sonnenbrille":"Sunglasses",
 "Dunkelheit":"Darkness","Licht":"Light","Tag":"Day","Dämmerung":"Twilight","Dunkel":"Dark","Reflektoren":"Reflectors",
 "Sonnenaufgang {a} · Sonnenuntergang {b}":"Sunrise {a} · sunset {b}",
 "Nur bei Bedarf zeigen":"Show only when needed",
@@ -561,6 +564,10 @@ const angDiff=(a,b)=>{const d=Math.abs(((a-b)%360+360)%360);return d>180?360-d:d
 // n = Name, s = Kurzname am Radar; setLang() übersetzt aus de
 const PT_DE=["keiner","Niesel","Regen","Schnee","Schneeregen","gefr. Regen","Hagel"],PT=[];
 const DK_DE=["Tag","Dämmerung","Dunkel"],DK=[];
+// Pollen (CAMS, nur Europa, gut vier Tage voraus) in Körnern/m³; Stufen ab diesen Werten: gering, mäßig, stark.
+// Grobe Richtwerte, ab denen viele Allergiker reagieren; Kräuter wie Ambrosia wirken schon in kleiner Menge
+const POL={alder:["Erle",[10,50,100]],birch:["Birke",[10,50,100]],grass:["Gräser",[5,20,50]],mugwort:["Beifuß",[5,15,30]],ragweed:["Ambrosia",[3,10,20]],olive:["Olive",[10,50,100]]};
+const PL_DE=["keine","gering","mäßig","stark"],PL=[];
 const KAT={
   wind:{de:["Wind","Wind"],u:"km/h",d:0},
   gusts:{de:["Böen","Böen"],u:"km/h",d:0},
@@ -573,6 +580,7 @@ const KAT={
   vis:{de:["Sichtweite","Sicht"],u:"km",d:1},
   dark:{de:["Dunkelheit","Licht"],u:"",d:0,labels:DK},
   aqi:{de:["Luftqualität","Luft"],u:"AQI",d:0},
+  pollen:{de:["Pollen","Pollen"],u:"",d:0,labels:PL},
   hum:{de:["Luftfeuchtigkeit","Feuchte"],u:"%",d:0}
 };
 const fmtV=(k,v)=>{const K=KAT[k];if(K.labels)return K.labels[clamp(Math.round(v),0,K.labels.length-1)];return num(v,K.d)+(K.u?" "+K.u:"")};
@@ -588,6 +596,8 @@ const DIRS=[["N",0,"Norden"],["NO",45,"Nordost"],["O",90,"Osten"],["SO",135,"Sü
 
 const defWind=dir=>({dir,sector:67,fixDeg:90,hin:{from:7,to:10,deg:45},rueck:{from:16,to:19},comp:true,gusts:false});
 const C=(k,ext,thr,perf,o={})=>({k,on:true,mode:"lim",ext,thr,perf,lo:null,hi:null,extLo:null,extHi:null,months:ALL.slice(),exc:null,...o});
+// Nur für Allergiker: aus, bis man es einschaltet und die eigenen Pollenarten wählt; Februar bis Oktober
+const POLC=()=>C("pollen",3,1,0,{on:false,months:Array.from({length:12},(_,m)=>m>=1&&m<=9),types:Object.keys(POL)});
 // Mitnehmen-Liste: Gegenstand erscheint, sobald der Wert des Kriteriums den Auslöser erreicht (Richtung wie beim Kriterium)
 // not = Ausschluss: in Stunden, in denen dieses Kriterium seinen Wert erreicht, wird der Gegenstand nicht empfohlen
 const G=(n,k,val,not=null)=>({id:"g"+Math.random().toString(36).slice(2,8),n,k,val,not});
@@ -596,18 +606,18 @@ const TPL={
   fahrrad:{name:()=>tx("Fahrrad (Alltag)"),icon:"bike",crit:()=>[
     C("wind",60,24,0,{wind:defWind("rel")}),C("gusts",90,40,0),C("rain",10,2.5,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-20,-4,15),C("heat",40,32,22,{months:months(1)}),C("ice",100,30,0,{months:months(2,3)}),
-    C("uv",11,5,0,{months:months(0,1),exc:{on:true,val:6}}),C("vis",0,.1,1),C("dark",2,1,0,{on:false}),C("aqi",300,150,0),C("hum",100,90,50,{on:false})],
+    C("uv",11,5,0,{months:months(0,1),exc:{on:true,val:6}}),C("vis",0,.1,1),C("dark",2,1,0,{on:false}),C("aqi",300,150,0),POLC(),C("hum",100,90,50,{on:false})],
     gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18}),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
   wandern:{name:()=>tx("Wandern"),icon:"hike",crit:()=>[
     C("wind",80,40,0,{wind:defWind("all")}),C("gusts",100,60,0),C("rain",8,1,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
-    C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.2,1),C("dark",2,1,0),C("aqi",300,100,0),C("hum",100,90,50,{on:false})],
+    C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.2,1),C("dark",2,1,0),C("aqi",300,100,0),POLC(),C("hum",100,90,50,{on:false})],
     gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
   // Wie Wandern, aber nah am Haus und auf Wegen: mehr Regen, Wind und Nebel sind in Ordnung
   spazieren:{name:()=>tx("Spazierengehen"),icon:"walk",crit:()=>[
     C("wind",90,50,0,{wind:defWind("all")}),C("gusts",110,70,0),C("rain",12,3,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
-    C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.05,.5),C("dark",2,1,0),C("aqi",300,100,0),C("hum",100,90,50,{on:false})],
+    C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.05,.5),C("dark",2,1,0),C("aqi",300,100,0),POLC(),C("hum",100,90,50,{on:false})],
     gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:50}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]}
 };
 const uid=()=>"x"+Math.random().toString(36).slice(2,9);
@@ -636,6 +646,7 @@ function repair(o){
       if(!Array.isArray(c.months)||c.months.length!==12)c.months=b.months.slice();
       if(c.exc&&!fin(c.exc.val))c.exc=null;
       if(c.k==="ptype"&&typeof c.dyn!=="boolean")c.dyn=true;
+      if(c.k==="pollen"){c.types=Object.keys(POL).filter(t=>Array.isArray(c.types)&&c.types.includes(t));if(!c.types.length)c.types=Object.keys(POL)}
       if(c.mode==="win"&&![c.extLo,c.lo,c.hi,c.extHi].every(fin))c.mode="lim";
       if(![c.ext,c.thr,c.perf].every(fin)){c.ext=b.ext;c.thr=b.thr;c.perf=b.perf}}
     for(const b of base)if(!p.crit.some(c=>c.k===b.k))p.crit.push({...b,on:false});
@@ -677,7 +688,7 @@ function setLang(){
   const pick=(navigator.languages||[navigator.language||""]).map(l=>String(l).slice(0,2).toLowerCase()).find(l=>l==="de"||l==="en");
   LANG=S&&(S.lang==="de"||S.lang==="en")?S.lang:pick||"en";
   document.documentElement.lang=LANG;document.title=tx("nice2bike – Wetter-Radar");
-  PT.splice(0,PT.length,...PT_DE.map(x=>tx(x)));DK.splice(0,DK.length,...DK_DE.map(x=>tx(x)));SEA.splice(0,4,...SEA_DE.map(x=>tx(x)));
+  PT.splice(0,PT.length,...PT_DE.map(x=>tx(x)));PL.splice(0,PL.length,...PL_DE.map(x=>tx(x)));DK.splice(0,DK.length,...DK_DE.map(x=>tx(x)));SEA.splice(0,4,...SEA_DE.map(x=>tx(x)));
   for(const K of Object.values(KAT)){K.n=tx(K.de[0]);K.s=tx(K.de[1])}
   for(let m=0;m<12;m++){const d=new Date(2026,m,1);MONL[m]=d.toLocaleDateString(LOC(),{month:"long"});MON[m]=d.toLocaleDateString(LOC(),{month:"short"}).replace(".","").slice(0,3)}
   for(const D of DIRS){D[0]=tx(D[3]);D[2]=tx(D[4])}
@@ -761,7 +772,13 @@ function sunTimes(lat,lon,d){
     if((a<0)!==(b<0)){const x=u+600*a/(a-b);if(a<0)out.rise??=x;else out.set=x}}
   return out;
 }
-function value(k,H,A,i,u){
+// Höchste Stufe der gewählten Arten; null, wenn für keine davon Werte da sind (außerhalb Europas, nach vier Tagen)
+function pollen(A,u,types){
+  if(!A||!A.time)return null;const j=Math.round((u-A.time[0])/3600);let m=null;
+  for(const t of types){const v=A[t+"_pollen"]?.[j];if(v==null||!Number.isFinite(v))continue;m=Math.max(m??0,POL[t][1].filter(x=>v>=x).length)}
+  return m;
+}
+function value(k,H,A,i,u,c){
   const g=n=>H[n]?.[i]??null;
   switch(k){
     case"wind":return g("wind_speed_10m");case"gusts":return g("wind_gusts_10m");case"rain":return g("precipitation");
@@ -769,6 +786,7 @@ function value(k,H,A,i,u){
     case"ice":return iceRisk(H,i);case"uv":return g("uv_index");
     case"vis":{const v=g("visibility");return v==null?null:v/1000}
     case"aqi":{if(!A||!A.time)return null;const j=Math.round((u-A.time[0])/3600);return A.us_aqi?.[j]??null}
+    case"pollen":return c?pollen(A,u,c.types):null;
     case"hum":return g("relative_humidity_2m");
     case"dark":return H.lat==null?null:light(H.lat,H.lon,u);
   }
@@ -781,7 +799,7 @@ function evaluate(p,H,A,i,u,hour,m){
   const wc=p.crit.find(c=>c.k==="wind"),axes=[],paused=[],missing=[];
   for(const c of p.crit){
     if(!c.on)continue;
-    let v=value(c.k,H,A,i,u),e={};
+    let v=value(c.k,H,A,i,u,c),e={};
     if(v==null||!Number.isFinite(v)){if(c.months[m])missing.push(c);continue}
     if(c.k==="wind"||(c.k==="gusts"&&wc.on&&wc.wind.gusts))e=windEff(wc.wind,v,H.wind_direction_10m?.[i],hour);
     const ve=e.v??v,s=scale(c,ve);
@@ -801,7 +819,7 @@ const gearHit=(c,v,val)=>c.mode==="win"?scale(c,v)<=scale(c,val):worse(c,v,val);
 function gearFor(p,H,A,i,u,hour){
   const wc=p.crit.find(c=>c.k==="wind"),out=[];
   const hit=(key,val,k)=>{const c=p.crit.find(x=>x.k===key);if(!c)return null;
-    let v=value(key,H,A,i+k,u+k*3600);if(v==null||!Number.isFinite(v))return null;
+    let v=value(key,H,A,i+k,u+k*3600,c);if(v==null||!Number.isFinite(v))return null;
     if(key==="wind"||(key==="gusts"&&wc.on&&wc.wind.gusts))v=windEff(wc.wind,v,H.wind_direction_10m?.[i+k],(hour+k)%24).v??v;
     return gearHit(c,v,val)?v:null};
   // Empfohlen, wenn es mindestens eine ausgelöste Stunde ohne Ausschluss gibt; durchgestrichen, wenn alle ausgeschlossen sind.
@@ -995,7 +1013,7 @@ async function load(){
     const j=await r.json(),c=r.headers.get("x-n2b-at");if(c&&j&&typeof j==="object")j.at=+c;return j});
   const [f,a,w]=await Promise.allSettled([
     get("https://api.open-meteo.com/v1/forecast?"+q+"&hourly="+HOURLY+"&timezone=GMT&timeformat=unixtime&past_days=1&forecast_days=7"),
-    get("https://air-quality-api.open-meteo.com/v1/air-quality?"+q+"&hourly=us_aqi&timezone=GMT&timeformat=unixtime&past_days=1&forecast_days=7"),
+    get("https://air-quality-api.open-meteo.com/v1/air-quality?"+q+"&hourly=us_aqi,"+Object.keys(POL).map(t=>t+"_pollen")+"&timezone=GMT&timeformat=unixtime&past_days=1&forecast_days=7"),
     get("https://api.brightsky.dev/alerts?lat="+loc.lat+"&lon="+loc.lon)]);
   if(id!==reqId)return;
   loading=false;loadKey=null;
@@ -1272,6 +1290,7 @@ function validate(c){
   else{if(![c.ext,c.thr,c.perf].every(f))return tx("Bitte alle drei Werte eintragen.");
     if(!((c.ext>c.thr&&c.thr>c.perf)||(c.ext<c.thr&&c.thr<c.perf)))return tx("Die Schwelle muss zwischen Extrem und Perfekt liegen.");}
   if(!c.months.some(Boolean))return tx("Mindestens ein Monat muss ausgewählt sein.");
+  if(c.k==="pollen"&&!c.types.length)return tx("Mindestens eine Pollenart muss ausgewählt sein.");
   if(c.exc&&c.exc.on&&!f(c.exc.val))return tx("Bitte einen Wert für die Ausnahme eintragen.");
   return "";
 }
@@ -1333,6 +1352,8 @@ function viewKriterium(){
       <div class="row"><span><b>${tx("Gleiche Regel für Böen")}</b><small>${tx("Seitliche Böen bleiben sonst kritisch")}</small></span><button class="tg" data-act="d-gusts" aria-pressed="${w.gusts}" aria-label="${tx("Gleiche Regel für Böen")}"></button></div></div>`;
   }
   if(D.k==="ptype")h+=`<div class="card" style="padding:4px 16px"><div class="row"><span><b>${tx("Nur bei Bedarf zeigen")}</b><small>${tx("Bei Regen, Niesel oder trockenem Wetter ausgeblendet, die Regen-Achse reicht dann. Aus: immer im Radar.")}</small></span><button class="tg" data-act="d-dyn" aria-pressed="${D.dyn!==false}" aria-label="${tx("Nur bei Bedarf zeigen")}"></button></div></div>`;
+  if(D.k==="pollen")h+=`<div class="card"><div class="ct">${tx("Pollenarten")}</div><div class="cd">${tx("Zählt die stärkste der gewählten Arten. Daten gibt es nur für Europa und etwa vier Tage voraus.")}</div>
+    <div class="sea">${Object.keys(POL).map(t=>`<button data-act="d-pol" data-v="${t}" aria-pressed="${D.types.includes(t)}">${tx(POL[t][0])}</button>`).join("")}</div></div>`;
   const allYear=D.months.every(Boolean);
   h+=`<div class="card"><div class="ct">${tx("Gültigkeit")}</div><div class="cd">${tx("Außerhalb dieser Monate wird die Achse ausgeblendet.")}</div>
     <div class="sea">${SEA.map((l,s)=>`<button data-act="d-sea" data-s="${s}" aria-pressed="${SEAM[s].every(m=>D.months[m])}">${l}</button>`).join("")}</div>
@@ -1450,6 +1471,7 @@ document.addEventListener("click",async e=>{
     case"d-mon":D.months[+b.dataset.m]=!D.months[+b.dataset.m];break;
     case"d-exc":D.exc={on:!(D.exc&&D.exc.on),val:D.exc?D.exc.val:D.thr};break;
     case"d-dyn":D.dyn=D.dyn===false;break;
+    case"d-pol":{const t=b.dataset.v;D.types=D.types.includes(t)?D.types.filter(x=>x!==t):Object.keys(POL).filter(x=>x===t||D.types.includes(x));break}
     case"d-comp":D.wind.comp=!D.wind.comp;break;
     case"d-gusts":D.wind.gusts=!D.wind.gusts;break;
     case"trip":ui.trip=+b.dataset.v;break;

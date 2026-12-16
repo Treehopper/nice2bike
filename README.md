@@ -43,7 +43,7 @@ German or English, chosen on the *Profile* tab (*Automatisch* follows the browse
 | Data | Source |
 |---|---|
 | Hourly forecast (7 days): wind, gusts, wind direction, precipitation, rain, snowfall, weather code, felt temperature, temperature, dew point, humidity, visibility, UV index, soil temperature | Open-Meteo `/v1/forecast` |
-| Air quality (US AQI) | Open-Meteo air quality API |
+| Air quality (US AQI), pollen (alder, birch, grass, mugwort, ragweed, olive; CAMS, Europe only, about 4 days ahead) | Open-Meteo air quality API |
 | Place search | Open-Meteo geocoding API |
 | Official warnings (Germany only) | Deutscher Wetterdienst via [Bright Sky](https://brightsky.dev/) `/alerts` |
 
@@ -55,6 +55,7 @@ All of them send permissive CORS headers, so the page can call them directly fro
 - **Ice risk (Glätte %)** is an **estimate**, not a measurement: risk = cold ground × wetness. Cold ground starts at 1 °C soil temperature and is full at −2 °C. Wetness comes from rain in the last 3 hours, fresh snow, a wet road from the last 12 hours, or hoarfrost (air close to dew point with frozen ground). Freezing rain or drizzle counts as 100 %.
 - **Darkness (Licht):** Tag, Dämmerung or Dunkel at the middle of the hour, from the sun's position at the location (calculated in the app, no API): day while the sun is above the horizon, twilight down to 6° below it (civil twilight), dark after that. On the radar by default only for hiking (twilight is accepted, darkness is a violation); for cycling it is switched off but still drives the reflectors on the *Mitnehmen* list, as switched-off criteria do. Sunrise and sunset under the hour bar come from the same calculation.
 - **Visibility:** for cycling only thick fog matters: the bike template's threshold is 100 m (perfect from 1 km). Hiking accepts down to 200 m (perfect from 1 km), walking down to 50 m (perfect from 500 m).
+- **Pollen:** for allergy sufferers, so switched off in every profile until you turn it on (February to October). Choose your pollen types on the criterion page; the strongest selected type counts, graded keine / gering / mäßig / stark from grains per m³ (rough guide values: trees from 10 / 50 / 100, grass 5 / 20 / 50, mugwort 5 / 15 / 30, ragweed 3 / 10 / 20). Low is accepted, moderate is a violation. A *Mitnehmen* item for medication can use it as trigger.
 - **Walking (Spazierengehen):** like hiking, but more rain (3 mm/h), wind (50 km/h) and gusts (70 km/h) are fine.
 - **Headwind:** wind counts only inside the sector around the direction of travel. With *Nur Gegenwind-Anteil zählen*, it counts as speed × cos(angle). Outside the trip times the full wind speed counts.
 

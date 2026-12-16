@@ -26,9 +26,16 @@ function forecast(over = () => ({})) {
   return { latitude: 48.14, longitude: 11.58, hourly };
 }
 
-function air(aqi = 30) {
+// pollen(t) gibt für die lokale Zeit t Körner/m³ je Art zurück, z. B. { birch: 60 }; fehlende Arten 0
+const POLLEN = ["alder", "birch", "grass", "mugwort", "ragweed", "olive"];
+function air(aqi = 30, pollen = () => ({})) {
   const hourly = { time: [], us_aqi: [] };
-  for (let j = 0; j < 6 * 24; j++) { hourly.time.push(START + j * 3600); hourly.us_aqi.push(aqi) }
+  for (const t of POLLEN) hourly[t + "_pollen"] = [];
+  for (let j = 0; j < 6 * 24; j++) {
+    hourly.time.push(START + j * 3600); hourly.us_aqi.push(aqi);
+    const o = pollen(local(j));
+    for (const t of POLLEN) hourly[t + "_pollen"].push(o[t] ?? 0);
+  }
   return { hourly };
 }
 
@@ -39,7 +46,7 @@ const ALERT = {
   description_de: "Es tritt Glätte auf.", description_en: "Slippery roads are expected.",
 };
 
-// Richtet die Routen ein. opt: { over, aqi, alerts (Liste, null = Fehler), forecastStatus, places }
+// Richtet die Routen ein. opt: { over, aqi, pollen, alerts (Liste, null = Fehler), forecastStatus, places }
 async function mock(page, opt = {}) {
   const json = body => ({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
   page.calls = [];
@@ -48,7 +55,7 @@ async function mock(page, opt = {}) {
     page.calls.push(r.request().url());
     return opt.forecastStatus ? r.fulfill({ status: opt.forecastStatus, body: "" }) : r.fulfill(json(forecast(opt.over)));
   });
-  await page.route(/air-quality-api\.open-meteo\.com/, r => r.fulfill(json(air(opt.aqi))));
+  await page.route(/air-quality-api\.open-meteo\.com/, r => r.fulfill(json(air(opt.aqi, opt.pollen))));
   await page.route(/api\.brightsky\.dev\/alerts/, r => opt.alerts === null ? r.fulfill({ status: 500, body: "" })
     : r.fulfill(json({ alerts: opt.alerts || [], location: { warn_cell_id: 1, name: "München" } })));
   await page.route(/geocoding-api\.open-meteo\.com/, r => { page.calls.push(r.request().url());

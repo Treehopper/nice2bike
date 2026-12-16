@@ -181,7 +181,7 @@ test.describe("Settings", () => {
     await page.getByRole("button", { name: "Neues Profil" }).click();
     await expect(page).toHaveURL(/#schwellen$/);
     await expect(page.locator("h1")).toHaveText("Gassi");
-    await expect(page.locator(".crit.dim")).toHaveCount(12);
+    await expect(page.locator(".crit.dim")).toHaveCount(13);
     page.once("dialog", d => d.accept());
     await page.getByRole("button", { name: /löschen/ }).click();
     await expect(page.locator(".pcard")).toHaveCount(3);
@@ -416,4 +416,52 @@ test("recommends sunglasses from UV 3, also in older profiles", async ({ page })
   await page.reload();
   const S = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")));
   for (const p of S.profiles) expect(p.gear.filter(g => g.n === "Sonnenbrille").map(g => [g.k, g.val])).toEqual([["uv", 3]]);
+});
+
+test.describe("Pollen", () => {
+  // Birke 60 Körner/m³ (mäßig) um 12 Uhr, Gräser gering den ganzen Tag
+  const pollen = t => ({ birch: t.day === 15 && t.hour >= 12 && t.hour < 14 ? 60 : 0, grass: 6 });
+
+  test("is off by default and only for the chosen types", async ({ page }) => {
+    await open(page, "", { pollen });
+    await expect(page.locator(".radar .rl")).not.toHaveCount(0);
+    await expect(radarLabel(page, "Pollen")).toHaveCount(0);
+    await page.goto("./#k=pollen");
+    await page.getByRole("button", { name: "Pollen", exact: true }).click();
+    await page.getByRole("button", { name: "Winter" }).click();
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await page.locator('nav a[data-tab="heute"]').click();
+    await page.locator(".slot", { hasText: "12:00" }).click();
+    await expect(radarLabel(page, "Pollen")).toContainText("mäßig");
+    await expect(page.locator(".card", { hasText: "Schwellen verletzt" })).toContainText("Pollen mäßig");
+    await page.locator(".slot", { hasText: "16:00" }).click();
+    await expect(radarLabel(page, "Pollen")).toContainText("gering");
+    // nur gegen Birke allergisch: Gräser zählen nicht mehr
+    await page.goto("./#k=pollen");
+    for (const n of ["Erle", "Gräser", "Beifuß", "Ambrosia", "Olive"]) await page.getByRole("button", { name: n }).click();
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await page.locator('nav a[data-tab="heute"]').click();
+    await page.locator(".slot", { hasText: "16:00" }).click();
+    await expect(radarLabel(page, "Pollen")).toContainText("keine");
+  });
+
+  test("needs at least one type", async ({ page }) => {
+    await open(page, "#k=pollen");
+    for (const n of ["Erle", "Birke", "Gräser", "Beifuß", "Ambrosia", "Olive"]) await page.getByRole("button", { name: n }).click();
+    await page.getByRole("button", { name: "Speichern" }).click();
+    await expect(page.locator(".err")).toHaveText("Mindestens eine Pollenart muss ausgewählt sein.");
+  });
+
+  test("older profiles get it switched off", async ({ page }) => {
+    await open(page);
+    await expect(page.locator(".radar .rl")).not.toHaveCount(0);
+    await page.evaluate(() => {
+      const S = JSON.parse(localStorage.getItem("nice2bike-v1"));
+      for (const p of S.profiles) p.crit = p.crit.filter(c => c.k !== "pollen");
+      localStorage.setItem("nice2bike-v1", JSON.stringify(S));
+    });
+    await page.reload();
+    const S = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")));
+    for (const p of S.profiles) expect(p.crit.filter(c => c.k === "pollen").map(c => [c.on, c.types.length])).toEqual([[false, 6]]);
+  });
 });
