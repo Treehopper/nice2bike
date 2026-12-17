@@ -79,6 +79,10 @@ npm test
 - **"+ Kriterium hinzufügen":** every profile contains all criteria, switched on or off, so the button is left out.
 - **Templates:** Fahrrad, Wandern and Spazierengehen. Rennrad, Laufen, Segeln, Skitour could follow.
 - **Forecast along a route** (see the design README).
+- **Biowetter for weather-sensitive people:** DWD's `opendata.dwd.de/climate_environment/health/alerts/biowetter.json` (description in `Beschreibung_biowetter.pdf` next to it).
+  - **Content:** levels *kein Einfluss / geringe / hohe Gefährdung* for general wellbeing (headache/migraine, sleep, concentration and more), circulation (low and high blood pressure), rheumatism, asthma and thermal stress, plus DWD recommendations. Per half day, about 2½ days ahead, Germany only, in 11 regions (A–K).
+  - **Obstacles:** the server sends no CORS headers, so the browser can't fetch the file. Idea: a scheduled GitHub Action fetches it every few hours and deploys it with the app (Pages source switched to "GitHub Actions"). The region could come from `state` and `district` in the Bright Sky `/alerts` response; split states (Niedersachsen, Sachsen-Anhalt, Bayern, Baden-Württemberg) need a district list.
+  - **Planned shape:** a criterion that is off by default; you choose your areas, and the worst selected one counts. "Hoch" is a violation, and the recommendation shows below the radar.
 
 ## Deploy
 
