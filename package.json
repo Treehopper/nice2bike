@@ -1,7 +1,7 @@
 {
   "name": "nice2bike",
   "private": true,
-  "description": "Tests for the nice2bike PWA. The app itself has no build step.",
+  "description": "Tests for the NiceRider PWA. The app itself has no build step.",
   "scripts": {
     "test": "playwright test"
   },

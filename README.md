@@ -1,4 +1,4 @@
-# nice2bike – Wetter-Radar fürs Radfahren und Wandern
+# NiceRider – Wetter-Radar fürs Radfahren und Wandern
 
 Weather app for cycling and hiking. For each hour it shows a radar chart of your own weather thresholds instead of a plain forecast: every axis runs from **extreme** (centre) via the **threshold** (dashed inner circle) to **perfect** (outer edge). Perfect weather gives a full green circle. The app speaks German and English.
 

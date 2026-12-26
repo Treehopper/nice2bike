@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "nice2bike",
-  "short_name": "nice2bike",
-  "description": "nice2bike: Wetter-Radar mit deinen eigenen Schwellen fürs Radfahren und Wandern",
+  "name": "NiceRider",
+  "short_name": "NiceRider",
+  "description": "NiceRider: Wetter-Radar mit deinen eigenen Schwellen fürs Radfahren und Wandern",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="nice2bike">
+<meta name="apple-mobile-web-app-title" content="NiceRider">
 <meta name="theme-color" content="#F4F5F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111416" media="(prefers-color-scheme: dark)">
-<title>nice2bike – Wetter-Radar</title>
+<title>NiceRider – Wetter-Radar</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -245,7 +245,7 @@ const EN={
 "Regenjacke":"Rain jacket",
 "Regenschirm":"Umbrella",
 "Sonnencreme":"Sunscreen",
-"nice2bike – Wetter-Radar":"nice2bike – weather radar",
+"NiceRider – Wetter-Radar":"NiceRider – weather radar",
 "Hauptnavigation":"Main navigation",
 "Woche":"Week",
 "Profile":"Profiles",
@@ -405,7 +405,7 @@ const EN={
 "Als App auf den Startbildschirm":"Add to the home screen",
 "Läuft bereits als App vom Startbildschirm.":"Already running as an app from the home screen.",
 "Als App installieren":"Install as an app",
-"Vom Startbildschirm aus bekommt nice2bike deinen Standort (GPS) und läuft ohne Browserleiste.":"Started from the home screen, nice2bike gets your location (GPS) and runs without the browser bar.",
+"Vom Startbildschirm aus bekommt NiceRider deinen Standort (GPS) und läuft ohne Browserleiste.":"Started from the home screen, NiceRider gets your location (GPS) and runs without the browser bar.",
 "Später":"Later","Pollenarten":"Pollen types","keine":"none","gering":"low","mäßig":"moderate","stark":"high",
 "Erle":"Alder","Birke":"Birch","Gräser":"Grass","Beifuß":"Mugwort","Ambrosia":"Ragweed","Olive":"Olive",
 "Zählt die stärkste der gewählten Arten. Daten gibt es nur für Europa und etwa vier Tage voraus.":"The strongest of the selected types counts. Data is available for Europe only, about four days ahead.",
@@ -703,7 +703,7 @@ let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
 function setLang(){
   const pick=(navigator.languages||[navigator.language||""]).map(l=>String(l).slice(0,2).toLowerCase()).find(l=>l==="de"||l==="en");
   LANG=S&&(S.lang==="de"||S.lang==="en")?S.lang:pick||"en";
-  document.documentElement.lang=LANG;document.title=tx("nice2bike – Wetter-Radar");
+  document.documentElement.lang=LANG;document.title=tx("NiceRider – Wetter-Radar");
   PT.splice(0,PT.length,...PT_DE.map(x=>tx(x)));PL.splice(0,PL.length,...PL_DE.map(x=>tx(x)));DK.splice(0,DK.length,...DK_DE.map(x=>tx(x)));SEA.splice(0,4,...SEA_DE.map(x=>tx(x)));
   for(const K of Object.values(KAT)){K.n=tx(K.de[0]);K.s=tx(K.de[1])}
   for(let m=0;m<12;m++){const d=new Date(2026,m,1);MONL[m]=d.toLocaleDateString(LOC(),{month:"long"});MON[m]=d.toLocaleDateString(LOC(),{month:"short"}).replace(".","").slice(0,3)}
@@ -1238,7 +1238,7 @@ function installSteps(short){
 // „Später“ blendet sie bis zum nächsten Start aus, ohne GPS bleibt sie stehen
 const installCard=()=>`<div class="card gap inst" id="inst"><img src="icons/apple-touch-icon-180x180.png" alt=""><div>
   <div class="ct">${tx("Als App installieren")}</div>
-  <p class="cd" style="font-size:13px;margin-top:4px">${tx("Vom Startbildschirm aus bekommt nice2bike deinen Standort (GPS) und läuft ohne Browserleiste.")}</p>
+  <p class="cd" style="font-size:13px;margin-top:4px">${tx("Vom Startbildschirm aus bekommt NiceRider deinen Standort (GPS) und läuft ohne Browserleiste.")}</p>
   ${installSteps(true)}${ui.instLater?"":`<button class="link" data-act="inst-later" style="margin-top:8px">${tx("Später")}</button>`}</div></div>`;
 function viewProfile(){
   return `<a class="back" href="#heute">${tx("‹ Radar")}</a><h1>${tx("Aktivitäten")}</h1>
