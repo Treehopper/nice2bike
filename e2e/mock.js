@@ -39,6 +39,20 @@ function air(aqi = 30, pollen = () => ({})) {
   return { hourly };
 }
 
+// Ensemble: 10 Läufe über 7 Tage ab heute 00:00 UTC. ens(t, k) gibt für Lauf k (0 = Kontrolllauf) abweichende Werte zurück;
+// ohne ens stimmen alle Läufe mit der Vorhersage überein
+const ENS = ["temperature_2m", "apparent_temperature", "relative_humidity_2m", "precipitation", "rain", "snowfall", "weather_code", "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m"];
+function ensemble(ens) {
+  const hourly = { time: [] }, key = (v, k) => v + (k ? "_member" + String(k).padStart(2, "0") : "");
+  for (let j = 24; j < HOURS; j++) hourly.time.push(START + j * 3600);
+  for (let k = 0; k < 10; k++) for (const v of ENS) hourly[key(v, k)] = [];
+  for (let j = 24; j < HOURS; j++) for (let k = 0; k < 10; k++) {
+    const o = { ...BASE, ...ens(local(j), k) };
+    for (const v of ENS) hourly[key(v, k)].push(o[v]);
+  }
+  return { hourly };
+}
+
 const ALERT = {
   id: 1, severity: "moderate", onset: "2026-12-15T08:00:00+01:00", expires: "2026-12-15T20:00:00+01:00",
   headline_de: "Amtliche WARNUNG vor GLÄTTE", headline_en: "Official WARNING of SLIPPERINESS",
@@ -46,7 +60,7 @@ const ALERT = {
   description_de: "Es tritt Glätte auf.", description_en: "Slippery roads are expected.",
 };
 
-// Richtet die Routen ein. opt: { over, aqi, pollen, alerts (Liste, null = Fehler), forecastStatus, places }
+// Richtet die Routen ein. opt: { over, ens (null = Fehler), aqi, pollen, alerts (Liste, null = Fehler), forecastStatus, places }
 async function mock(page, opt = {}) {
   const json = body => ({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(body) });
   page.calls = [];
@@ -55,6 +69,8 @@ async function mock(page, opt = {}) {
     page.calls.push(r.request().url());
     return opt.forecastStatus ? r.fulfill({ status: opt.forecastStatus, body: "" }) : r.fulfill(json(forecast(opt.over)));
   });
+  await page.route(/ensemble-api\.open-meteo\.com/, r => opt.ens === null ? r.fulfill({ status: 500, body: "" })
+    : r.fulfill(json(ensemble(opt.ens || opt.over || (() => ({}))))));
   await page.route(/air-quality-api\.open-meteo\.com/, r => r.fulfill(json(air(opt.aqi, opt.pollen))));
   await page.route(/api\.brightsky\.dev\/alerts/, r => opt.alerts === null ? r.fulfill({ status: 500, body: "" })
     : r.fulfill(json({ alerts: opt.alerts || [], location: { warn_cell_id: 1, name: "München" } })));

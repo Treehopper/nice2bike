@@ -1,8 +1,8 @@
 // Service Worker: Seite offline verfügbar, Wetterdaten zuerst aus dem Netz.
 const SHELL = "nice2bike-shell-v2", DATA = "nice2bike-data-v2";
 const FILES = ["./", "manifest.webmanifest", "icons/favicon.svg", "icons/icon-192.png", "icons/apple-touch-icon-180x180.png"];
-// Wetter, Luftqualität und Warnungen: bei fehlendem Netz die letzte Antwort zeigen
-const DATA_HOSTS = ["api.open-meteo.com", "air-quality-api.open-meteo.com", "api.brightsky.dev"];
+// Wetter, Ensemble, Luftqualität und Warnungen: bei fehlendem Netz die letzte Antwort zeigen
+const DATA_HOSTS = ["api.open-meteo.com", "air-quality-api.open-meteo.com", "ensemble-api.open-meteo.com", "api.brightsky.dev"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

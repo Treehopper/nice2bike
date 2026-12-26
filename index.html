@@ -240,6 +240,7 @@ const EN={
 "Wandern":"Hiking",
 "Handschuhe":"Gloves",
 "Schal":"Scarf",
+"Taschentücher":"Tissues",
 "Mütze":"Hat",
 "Regenjacke":"Rain jacket",
 "Regenschirm":"Umbrella",
@@ -346,6 +347,7 @@ const EN={
 "Stand":"Updated",
 "Wetter:":"Weather:",
 "Modelle u. a. DWD":"models include DWD",
+"Blasse Fläche: Vorhersage unsicher":"Pale shape: forecast uncertain",
 "lädt …":"loading …",
 "Nächste Tage":"Next days",
 "ganztags ok":"ok all day",
@@ -354,7 +356,7 @@ const EN={
 "keine gute Zeit":"no good time",
 "{a} bis {b} °C":"{a} to {b} °C",
 "{h} Uhr":"{h}:00",
-"Farbe: schlechteste Achse der Stunde · Zahl: verletzte Schwellen · Tippen öffnet die Stunde. Luftqualität gibt es nur für etwa 5 Tage.":"Colour: worst axis of the hour · number: violated thresholds · tap to open the hour. Air quality only covers about 5 days.",
+"Farbe: schlechteste Achse der Stunde · Zahl: verletzte Schwellen · Tippen öffnet die Stunde. Je blasser, desto uneiniger sind sich die Modellläufe (ICON-Ensemble), ob die Schwellen halten. Luftqualität gibt es nur für etwa 5 Tage.":"Colour: worst axis of the hour · number: violated thresholds · tap to open the hour. The paler, the more the model runs (ICON ensemble) disagree on whether the thresholds hold. Air quality only covers about 5 days.",
 "bis {m}":"until {m}",
 "{x} werden bewertet":"{x} are rated",
 "{x} wird bewertet":"{x} is rated",
@@ -607,21 +609,21 @@ const TPL={
     C("wind",60,24,0,{wind:defWind("rel")}),C("gusts",90,40,0),C("rain",10,2.5,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-20,-4,15),C("heat",40,32,22,{months:months(1)}),C("ice",100,30,0,{months:months(2,3)}),
     C("uv",11,5,0,{months:months(0,1),exc:{on:true,val:6}}),C("vis",0,.1,1),C("dark",2,1,0,{on:false}),C("aqi",300,150,0),POLC(),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18}),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
+    gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),G(tx("Taschentücher"),"feel",5),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18}),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
   wandern:{name:()=>tx("Wandern"),icon:"hike",crit:()=>[
     C("wind",80,40,0,{wind:defWind("all")}),C("gusts",100,60,0),C("rain",8,1,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
     C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.2,1),C("dark",2,1,0),C("aqi",300,100,0),POLC(),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
+    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Taschentücher"),"feel",5),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
   // Wie Wandern, aber nah am Haus und auf Wegen: mehr Regen, Wind und Nebel sind in Ordnung
   spazieren:{name:()=>tx("Spazierengehen"),icon:"walk",crit:()=>[
     C("wind",90,50,0,{wind:defWind("all")}),C("gusts",110,70,0),C("rain",12,3,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
     C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.05,.5),C("dark",2,1,0),C("aqi",300,100,0),POLC(),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:50}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]}
+    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:50}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Taschentücher"),"feel",5),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]}
 };
 const uid=()=>"x"+Math.random().toString(36).slice(2,9);
-function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:7}}
+function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:8}}
 
 // ---- Gespeicherte Einstellungen ----
 // Schlüssel nie ändern: sonst sind Einstellungen und alte Sicherungen weg
@@ -674,7 +676,10 @@ function repair(o){
     // Einmalig: Sonnenbrille ab UV 3 (ab da empfiehlt die WHO Augenschutz)
     if((p.mig||0)<7&&["bike","hike","walk"].includes(p.icon)&&!p.gear.some(g=>/sonnenbrille|sunglasses/i.test(g.n))){
       const k=p.gear.findIndex(g=>g.k==="dark");p.gear.splice(k<0?p.gear.length:k,0,G(tx("Sonnenbrille"),"uv",3))}
-    p.mig=7;
+    // Einmalig: Taschentücher bei Kälte (die Nase läuft), hinter den anderen Kälte-Sachen
+    if((p.mig||0)<8&&["bike","hike","walk"].includes(p.icon)&&!p.gear.some(g=>/taschent|tissue/i.test(g.n))){
+      const k=p.gear.findLastIndex(g=>g.k==="feel");p.gear.splice(k<0?p.gear.length:k+1,0,G(tx("Taschentücher"),"feel",5))}
+    p.mig=8;
   }
   // Einmalig: Spazierengehen kommt als drittes Profil dazu; gelöscht bleibt es weg
   if((o.mig||0)<6&&!o.profiles.some(p=>p.icon==="walk"))o.profiles.push(mkProfile("spazieren"));
@@ -849,6 +854,20 @@ window.__n2b={sc,scale,ptype,iceRisk,windEff,evaluate,effMonth,trends,gearFor};
 
 // ---- Farben und Radar ----
 const T=.6;
+// Verlässlichkeit der Vorhersage als Deckkraft, aus dem Ensemble (W.E, ein Datensatz je Lauf): je Achse der Anteil der Läufe,
+// die auf derselben Seite der Schwelle liegen wie die gezeigte Vorhersage; die uneinigste Achse zählt.
+// Alle einig = voll, halbe-halbe oder schlechter = .45. Nur Achsen, für die das Ensemble Werte hat (ENSK).
+const ENSK=["wind","gusts","rain","ptype","feel","heat","hum"];
+// Ohne Ensemble (offline, Fehler) Faustregel nach Vorlaufzeit: bis 48 Std. voll, danach gleichmäßig blasser bis .45 nach 7 Tagen
+const lead=u=>+clamp(1-.55*((u-Date.now()/1000)/3600-48)/120,.45,1).toFixed(2);
+function conf(p,u,hour,m,axes){
+  const E=W&&W.E,j=E?idxAt(E[0],u):-1;let a=null;
+  if(j>=0){const ev=E.map(Hm=>evaluate(p,Hm,null,j,u,hour,m).axes);
+    for(const x of axes){if(!ENSK.includes(x.c.k))continue;let n=0,same=0;
+      for(const ma of ev){const b=ma.find(y=>y.c.k===x.c.k);if(!b)continue;n++;if((b.s<T)===(x.s<T))same++}
+      if(n)a=Math.min(a??1,same/n)}}
+  return a==null?lead(u):+clamp(.45+1.1*(a-.5),.45,1).toFixed(2);
+}
 const PAL={
   std:{n:"Standard",short:"Standard",d:"Rot (schlecht) über Orange bis Grün (gut).",c:[[121,31,31],[226,75,74],[239,159,39],[163,224,92],[52,199,89]]},
   rg:{n:"Rot-Grün-sicher",short:"Rot-Grün",d:"Braun und Orange bis Blau. Für Protanopie und Deuteranopie, die häufigsten Formen.",c:[[103,52,10],[217,113,28],[242,181,68],[127,179,224],[44,111,209]]},
@@ -905,7 +924,7 @@ function dropLayers(box,clip,fill,pts,R){
   return defs+`<div style="position:absolute;inset:0;isolation:isolate;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35)) drop-shadow(0 6px 9px rgba(0,0,0,.18))">`+
     base+sv("s","multiply",.8)+sv("r","multiply",.25)+sv("c","screen",.55)+sv("h","screen",.8)+`</div>`;
 }
-function radarHTML(ax,Wd,pop=S.pop||0,tr={},empty=""){
+function radarHTML(ax,Wd,pop=S.pop||0,tr={},empty="",op=1){
   // Platz für eine dritte Beschriftungszeile (Änderungs-Pfeile), immer reserviert, damit die Höhe zwischen Stunden gleich bleibt
   const ex=8,N=ax.length,R=clamp(Math.floor((Wd-142)/2),70,124),CX=Wd/2,CY=R+38+ex,HT=2*R+82+2*ex;
   const box=`position:absolute;left:${CX-R}px;top:${CY-R}px;width:${2*R}px;height:${2*R}px;`;
@@ -948,7 +967,7 @@ function radarHTML(ax,Wd,pop=S.pop||0,tr={},empty=""){
   const labels=ax.map((a,i)=>{
     const name=a.head?tx("Gegenwind"):KAT[a.c.k].s,val=a.ign||fmtV(a.c.k,a.v),c=a.s<T?"var(--bad)":"var(--mute)",q=tr[a.c.k];
     return `<div class="rl" style="left:${(CX+(R+26)*Math.sin(th(i))).toFixed(1)}px;top:${(CY-(R+20)*Math.cos(th(i))).toFixed(1)}px"><b>${esc(name)}${a.exc?" !":""}</b><span style="color:${c}">${esc(val)}</span>${q?`<small style="color:${q.up?"var(--ok)":"var(--bad)"}">${q.up?"▲":"▼"} ${tx("ab {h} Uhr",{h:hh(q.h)})}</small>`:""}</div>`}).join("");
-  return `<div class="radar" style="height:${HT}px" role="img" aria-label="${esc(ax.map(a=>{const q=tr[a.c.k];return KAT[a.c.k].n+" "+(a.ign||fmtV(a.c.k,a.v))+(a.s<T?" "+tx("verletzt"):"")+(q?", "+tx(q.up?"ab {h} Uhr wieder im Rahmen":"ab {h} Uhr verletzt",{h:hh(q.h)}):"")}).join("; "))}">${rings}${spokes}${wedges}${shape}${thr}${arrowSvg}${dots}${labels}</div>`;
+  return `<div class="radar" style="height:${HT}px" role="img" aria-label="${esc(ax.map(a=>{const q=tr[a.c.k];return KAT[a.c.k].n+" "+(a.ign||fmtV(a.c.k,a.v))+(a.s<T?" "+tx("verletzt"):"")+(q?", "+tx(q.up?"ab {h} Uhr wieder im Rahmen":"ab {h} Uhr verletzt",{h:hh(q.h)}):"")}).join("; "))}">${rings}${spokes}${wedges}${op<1?`<div style="position:absolute;inset:0;opacity:${op}">${shape}</div>`:shape}${thr}${arrowSvg}${dots}${labels}</div>`;
 }
 
 // Stundenwechsel: Achsenwerte gleiten vom alten zum neuen Stand, das Radar wird je Bild neu gezeichnet.
@@ -960,7 +979,7 @@ function animRadar(a,b){
   const from=a.cur||a.ax.map(x=>x.s),t0=performance.now(),D=320,ez=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
   const step=now=>{const el=document.querySelector("#app .radar");if(!el||ui.rs!==b)return;
     const f=Math.min(1,(now-t0)/D),q=ez(f);b.cur=b.ax.map((x,i)=>from[i]+(x.s-from[i])*q);
-    el.outerHTML=radarHTML(b.ax.map((x,i)=>({...x,s:b.cur[i]})),b.Wd,undefined,b.tr);
+    el.outerHTML=radarHTML(b.ax.map((x,i)=>({...x,s:b.cur[i]})),b.Wd,undefined,b.tr,"",b.op);
     if(f<1)raf=requestAnimationFrame(step);else b.cur=null};
   raf=requestAnimationFrame(step);
 }
@@ -989,6 +1008,14 @@ const placeIcon=n=>/zuhause|daheim|home/i.test(n)?"home":/arbeit|büro|work|offi
 
 // ---- Wetterdaten ----
 const HOURLY="temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation,rain,snowfall,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,uv_index,soil_temperature_0cm";
+// Ensemble (40 Läufe des DWD-Modells ICON): nur was die Bewertung braucht; Sicht, UV und Bodentemperatur gibt es dort nicht
+const ENSV="temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,rain,snowfall,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
+// Antwort (wert, wert_member01, …) in einen Datensatz je Lauf zerlegen, gebaut wie die Vorhersage
+function members(h){
+  if(!h||!Array.isArray(h.time))return null;
+  const out=Object.keys(h).filter(k=>k.startsWith("temperature_2m")).map(k=>{const sfx=k.slice(14),o={time:h.time};for(const v of ENSV.split(","))o[v]=h[v+sfx];return o});
+  return out.length?out:null;
+}
 const FALLBACK={lat:48.14,lon:11.58,label:"München"};
 let W=null,loading=false,loadKey=null,loadErr="",errKey=null,reqId=0;
 const locKey=p=>{if(p.loc==="gps")return "gps";const pl=S.places.find(x=>x.id===p.loc);return pl?pl.lat+","+pl.lon:"gps"};
@@ -1011,10 +1038,11 @@ async function load(){
   if(id!==reqId)return;
   const get=u=>fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{}).then(async r=>{if(!r.ok)throw new Error("HTTP "+r.status);
     const j=await r.json(),c=r.headers.get("x-n2b-at");if(c&&j&&typeof j==="object")j.at=+c;return j});
-  const [f,a,w]=await Promise.allSettled([
+  const [f,a,w,en]=await Promise.allSettled([
     get("https://api.open-meteo.com/v1/forecast?"+q+"&hourly="+HOURLY+"&timezone=GMT&timeformat=unixtime&past_days=1&forecast_days=7"),
     get("https://air-quality-api.open-meteo.com/v1/air-quality?"+q+"&hourly=us_aqi,"+Object.keys(POL).map(t=>t+"_pollen")+"&timezone=GMT&timeformat=unixtime&past_days=1&forecast_days=7"),
-    get("https://api.brightsky.dev/alerts?lat="+loc.lat+"&lon="+loc.lon)]);
+    get("https://api.brightsky.dev/alerts?lat="+loc.lat+"&lon="+loc.lon),
+    get("https://ensemble-api.open-meteo.com/v1/ensemble?"+q+"&hourly="+ENSV+"&models=icon_seamless&timezone=GMT&timeformat=unixtime&forecast_days=7")]);
   if(id!==reqId)return;
   loading=false;loadKey=null;
   if(f.status!=="fulfilled"){loadErr=f.reason.message;errKey=key;if(dataView())render();return}
@@ -1022,7 +1050,7 @@ async function load(){
   const at=+f.value.at||Date.now();
   if(!W||W.key!==key)ui.slot=null;
   f.value.hourly.lat=loc.lat;f.value.hourly.lon=loc.lon;
-  W={key,loc,H:f.value.hourly,A:a.status==="fulfilled"?a.value.hourly:null,alerts:w.status==="fulfilled"?w.value:null,at};
+  W={key,loc,H:f.value.hourly,A:a.status==="fulfilled"?a.value.hourly:null,alerts:w.status==="fulfilled"?w.value:null,E:en.status==="fulfilled"?members(en.value.hourly):null,at};
   if(dataView())render();
 }
 // Nach einer Stunde im Hintergrund neu laden; scheitert es, bleiben die alten Daten mit Hinweis stehen
@@ -1078,19 +1106,19 @@ function viewHeute(){
   }
   const H=W.H,hrs=slotHours(p,tomorrow,now),m=effMonth(p,d,W.loc.lat);
   const ev=hrs.map(hr=>{const u=Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate(),hr).getTime()/1000),i=idxAt(H,u);
-    return i<0?null:{hr,i,u,...evaluate(p,H,W.A,i,u,hr,m)}});
+    if(i<0)return null;const x=evaluate(p,H,W.A,i,u,hr,m);return {hr,i,u,...x,op:conf(p,u,hr,m,x.axes)}});
   if(ui.slot0!==hrs[0])ui.slot=null;ui.slot0=hrs[0];
   if(ui.pickHr!=null){const k=hrs.indexOf(ui.pickHr);if(k>=0)ui.slot=k;ui.pickHr=null}
   if(ui.slot==null||ui.slot>=hrs.length){const k=tomorrow?0:hrs.findIndex(x=>x>=now.getHours());ui.slot=k<0?hrs.length-1:k}
   const e=ev[ui.slot],tr=e?trends(p,H,W.A,e.i,e.u,e.hr,m,e.axes):{},trs=Object.entries(tr);
-  const vis=e?e.axes.filter(a=>showAxis(a,tr)):[];ui.rs=e?{ax:vis,tr,Wd}:null;
-  h+=e?radarHTML(vis,Wd,undefined,tr):radarHTML([],Wd,undefined,{},tx("Für diese Stunde gibt es keine Vorhersage."));
+  const vis=e?e.axes.filter(a=>showAxis(a,tr)):[];const op=e?e.op:1;ui.rs=e?{ax:vis,tr,Wd,op}:null;
+  h+=e?radarHTML(vis,Wd,undefined,tr,"",op):radarHTML([],Wd,undefined,{},tx("Für diese Stunde gibt es keine Vorhersage."));
   if(S.legend)h+=`<div class="legend"><span><i style="width:10px;height:10px;border-radius:50%;background:${col(1)}"></i>${tx("perfekt (außen)")}</span><span><i style="width:14px;border-top:1.5px dashed var(--thr)"></i>${tx("Schwelle")}</span><span><i style="width:10px;height:10px;border-radius:50%;background:${col(.45)}"></i>${tx("verletzt")}</span>${trs.length?`<span><b style="color:var(--bad)">▼</b><b style="color:var(--ok)">▲</b>${tx("kippt in {n} Std.",{n:p.ahead})}</span>`:""}</div>`;
   if(W.loc.note)h+=`<p class="err">${esc(tx(W.loc.note))}</p>`;
   h+=warnHTML();
   h+=`<div class="slots${hrs.length>6?" scroll":""}" role="group" aria-label="${tx("Stunde wählen")}" style="margin-top:16px;${hrs.length>6?"":`grid-template-columns:repeat(${hrs.length},minmax(0,1fr))`}">`+
     ev.map((x,k)=>{const nf=x?x.axes.filter(a=>a.s<T).length:0,mn=x&&x.axes.length?Math.min(...x.axes.map(a=>a.s)):1;
-      return `<button class="slot" data-act="slot" data-i="${k}" aria-pressed="${k===ui.slot}"><span class="h">${hh(hrs[k])}:00</span><i style="background:${x?col(mn):"var(--grid)"}"></i><small style="color:${!x?"var(--mute)":nf?"var(--bad)":"var(--ok)"}">${!x?"–":nf?tx("{n} verletzt",{n:nf}):tx("alles ok")}</small></button>`}).join("")+`</div>`;
+      return `<button class="slot" data-act="slot" data-i="${k}" aria-pressed="${k===ui.slot}"><span class="h">${hh(hrs[k])}:00</span><i style="background:${x?col(mn):"var(--grid)"}${x&&x.op<1?";opacity:"+x.op:""}"></i><small style="color:${!x?"var(--mute)":nf?"var(--bad)":"var(--ok)"}">${!x?"–":nf?tx("{n} verletzt",{n:nf}):tx("alles ok")}</small></button>`}).join("")+`</div>`;
   const st=sunTimes(W.loc.lat,W.loc.lon,d),ft=x=>new Date(x*1000).toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"});
   if(st.rise&&st.set)h+=`<p class="sunl">${svg("sun",16)}${tx("Sonnenaufgang {a} · Sonnenuntergang {b}",{a:ft(st.rise),b:ft(st.set)})}</p>`;
   // Unter der Stundenleiste, damit die Leiste nicht springt, wenn die Liste je Stunde wechselt
@@ -1107,7 +1135,7 @@ function viewHeute(){
       (e.missing.length?`<div class="iss"><span style="color:var(--mute)">${tx("Keine Daten:")} ${esc(e.missing.map(c=>KAT[c.k].n).join(", "))}</span></div>`:"")+`</div>`;
     h+=seasonNote(p,e,m);
   }
-  h+=`<p class="status">${tx("Stand")} ${new Date(W.at).toLocaleString(LOC(),{dateStyle:"short",timeStyle:"short"})} · ${num(W.loc.lat,2)}, ${num(W.loc.lon,2)} · ${tx("Wetter:")} <a href="https://open-meteo.com/" style="text-decoration:underline">Open-Meteo.com</a> (CC BY 4.0, ${tx("Modelle u. a. DWD")})${loading?" · "+tx("lädt …"):""}</p>${loadErr&&errKey===W.key?`<p class="err">${esc(tx("Nicht aktualisiert ({e}).",{e:loadErr}))} <button class="link" data-act="reload">${tx("Erneut laden")}</button></p>`:""}`;
+  h+=`<p class="status">${tx("Stand")} ${new Date(W.at).toLocaleString(LOC(),{dateStyle:"short",timeStyle:"short"})} · ${num(W.loc.lat,2)}, ${num(W.loc.lon,2)} · ${tx("Wetter:")} <a href="https://open-meteo.com/" style="text-decoration:underline">Open-Meteo.com</a> (CC BY 4.0, ${tx("Modelle u. a. DWD")})${op<1?" · "+tx("Blasse Fläche: Vorhersage unsicher"):""}${loading?" · "+tx("lädt …"):""}</p>${loadErr&&errKey===W.key?`<p class="err">${esc(tx("Nicht aktualisiert ({e}).",{e:loadErr}))} <button class="link" data-act="reload">${tx("Erneut laden")}</button></p>`:""}`;
   return h;
 }
 // ---- Ansicht: Woche ----
@@ -1123,7 +1151,7 @@ function viewWoche(){
     const open0=off===0?slotHours(p,false,now):hrs;
     const cells=hrs.map(hr=>{const u=Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate(),hr).getTime()/1000),i=idxAt(H,u);
       if(i<0)return null;const e=evaluate(p,H,W.A,i,u,hr,m);
-      return {hr,past:!open0.includes(hr)||(off===0&&now.getHours()>p.hours.to),nf:e.axes.filter(a=>a.s<T).length,mn:e.axes.length?Math.min(...e.axes.map(a=>a.s)):1}});
+      return {hr,op:conf(p,u,hr,m,e.axes),past:!open0.includes(hr)||(off===0&&now.getHours()>p.hours.to),nf:e.axes.filter(a=>a.s<T).length,mn:e.axes.length?Math.min(...e.axes.map(a=>a.s)):1}});
     if(cells.every(c=>!c))break;
     // Tageswerte über die Profil-Stunden: Temperatur von–bis, Niederschlag, längste Strecke ohne Verletzung
     let tl=Infinity,th=-Infinity,pr=0,best=null,run=null;
@@ -1136,9 +1164,9 @@ function viewWoche(){
     h+=`<div class="wrow"><div class="wh"><b>${esc(dl)}</b><span>${Number.isFinite(tl)?tx("{a} bis {b} °C",{a:num(tl),b:num(th)})+" · "+num(pr,1)+" mm":""}</span>
       <span style="color:${best?"var(--ok)":open.length?"var(--bad)":"var(--mute)"};font-weight:600">${verdict}</span></div>
       <div class="wcells" style="${cols}">${cells.map(c=>!c?`<i class="wc none"></i>`
-        :`<button class="wc${c.past?" past":""}" data-act="wcell" data-d="${off}" data-h="${c.hr}" style="background:${col(c.mn)}" aria-label="${esc(dl+" "+tx("{h} Uhr",{h:hh(c.hr)})+": "+(c.nf?tx("{n} verletzt",{n:c.nf}):tx("alles ok")))}"${c.past?" disabled":""}>${c.nf||""}</button>`).join("")}</div></div>`;
+        :`<button class="wc${c.past?" past":""}" data-act="wcell" data-d="${off}" data-h="${c.hr}" style="background:${col(c.mn)}${!c.past&&c.op<1?";opacity:"+c.op:""}" aria-label="${esc(dl+" "+tx("{h} Uhr",{h:hh(c.hr)})+": "+(c.nf?tx("{n} verletzt",{n:c.nf}):tx("alles ok")))}"${c.past?" disabled":""}>${c.nf||""}</button>`).join("")}</div></div>`;
   }
-  return h+`<p class="status">${tx("Farbe: schlechteste Achse der Stunde · Zahl: verletzte Schwellen · Tippen öffnet die Stunde. Luftqualität gibt es nur für etwa 5 Tage.")}</p>`;
+  return h+`<p class="status">${tx("Farbe: schlechteste Achse der Stunde · Zahl: verletzte Schwellen · Tippen öffnet die Stunde. Je blasser, desto uneiniger sind sich die Modellläufe (ICON-Ensemble), ob die Schwellen halten. Luftqualität gibt es nur für etwa 5 Tage.")}</p>`;
 }
 function seasonNote(p,e,m){
   const real=x=>W.loc.lat<0&&p.season==="auto"?(x+6)%12:x;

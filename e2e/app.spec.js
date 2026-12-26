@@ -58,11 +58,11 @@ test.describe("Radar", () => {
 
   test("recommends gear and crosses out the umbrella in gusts", async ({ page }) => {
     await open(page, "", { over: t => t.day === 15 ? { apparent_temperature: 1, temperature_2m: 3, precipitation: .5, rain: .5, weather_code: 61, wind_gusts_10m: 50 } : {} });
-    await expect(page.locator(".gear .gi")).toHaveText(["Handschuhe", "Schal", "Mütze"]);
+    await expect(page.locator(".gear .gi")).toHaveText(["Handschuhe", "Schal", "Mütze", "Taschentücher"]);
     await page.locator('nav a[data-tab="profile"]').click();
     await page.locator(".pcard", { hasText: "Wandern" }).click();
     // Wandern: Mütze erst ab 0 °C gefühlt, Schirm wegen Böen durchgestrichen
-    await expect(page.locator(".gear .gi")).toHaveText([/Regenschirm.*Böen 50 km\/h/, "Handschuhe"]);
+    await expect(page.locator(".gear .gi")).toHaveText([/Regenschirm.*Böen 50 km\/h/, "Handschuhe", "Taschentücher"]);
     await expect(page.locator(".gear .gi.no s")).toHaveText("Regenschirm");
   });
 
@@ -463,5 +463,50 @@ test.describe("Pollen", () => {
     await page.reload();
     const S = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")));
     for (const p of S.profiles) expect(p.crit.filter(c => c.k === "pollen").map(c => [c.on, c.types.length])).toEqual([[false, 6]]);
+  });
+});
+
+test("adds tissues in the cold to older profiles", async ({ page }) => {
+  await open(page, "", { over: () => ({ apparent_temperature: 4 }) });
+  await expect(page.locator(".gear .gi")).toHaveText(["Handschuhe", "Taschentücher"]);
+  await page.evaluate(() => {
+    const S = JSON.parse(localStorage.getItem("nice2bike-v1"));
+    for (const p of S.profiles) { p.mig = 7; p.gear = p.gear.filter(g => g.n !== "Taschentücher"); }
+    localStorage.setItem("nice2bike-v1", JSON.stringify(S));
+  });
+  await page.reload();
+  const S = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")));
+  expect(S.profiles[0].gear.map(g => g.n)).toEqual(["Handschuhe", "Schal", "Mütze", "Taschentücher", "Regenjacke", "Sonnenbrille", "Reflektoren"]);
+  for (const p of S.profiles) expect(p.gear.filter(g => g.n === "Taschentücher").map(g => [g.k, g.val])).toEqual([["feel", 5]]);
+});
+
+test.describe("Forecast confidence", () => {
+  const op = (page, d, h) => page.locator(`.wc[data-d="${d}"][data-h="${h}"]`).evaluate(el => +getComputedStyle(el).opacity);
+
+  test("fades hours on which the ensemble runs disagree", async ({ page }) => {
+    // Tag 16: 3 von 10 Läufen mit Regen über der Schwelle; Tag 20: die Hälfte; sonst einig
+    await open(page, "#woche", { ens: (t, k) => (t.day === 16 && k < 3) || (t.day === 20 && k < 5) ? { precipitation: 5, rain: 5, weather_code: 63 } : {} });
+    expect(await op(page, 1, 10)).toBeCloseTo(.67, 2);
+    expect(await op(page, 2, 10)).toBe(1);
+    expect(await op(page, 5, 10)).toBe(.45);
+    expect(await op(page, 6, 10)).toBe(1);  // weit voraus, aber einig: bleibt voll
+    await page.locator('.wc[data-d="5"][data-h="10"]').click();
+    await expect(page.locator(".radar > div[style*='opacity:0.45']")).toHaveCount(1);
+    await expect(page.locator(".status")).toContainText("Blasse Fläche");
+  });
+
+  test("fades a shown violation that most runs do not share", async ({ page }) => {
+    await open(page, "#woche", { over: t => t.day === 16 ? { precipitation: 5, rain: 5, weather_code: 63 } : {},
+      ens: (t, k) => t.day === 16 && k < 2 ? { precipitation: 5, rain: 5, weather_code: 63 } : {} });
+    expect(await op(page, 1, 10)).toBe(.45);
+  });
+
+  test("without the ensemble it fades with lead time", async ({ page }) => {
+    await open(page, "#woche", { ens: null });
+    expect(await op(page, 1, 10)).toBe(1);  // bis 48 Std. voll
+    const a = await op(page, 3, 10), b = await op(page, 6, 10);
+    expect(a).toBeLessThan(1);
+    expect(b).toBeLessThan(a);
+    expect(b).toBeGreaterThanOrEqual(.45);
   });
 });
