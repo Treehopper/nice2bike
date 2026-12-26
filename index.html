@@ -427,6 +427,11 @@ const EN={
 "ab":"from",
 "Wert":"Value",
 "nicht bei":"not at",
+"früher bei":"sooner with",
+"Früher bei":"Sooner with",
+"Auslöser um":"trigger",
+"{u} früher":"{u} sooner",
+"Verschiebung":"Shift",
 "Nicht bei":"Not at",
 "Von":"From",
 "Bis":"To",
@@ -451,7 +456,7 @@ const EN={
 "Vorschau":"Look-ahead",
 "– (aus)":"– (off)",
 "Liste im Radar zeigen":"Show list in the radar",
-"Erscheint unter dem Radar, sobald der Wert in der gewählten Stunde oder der Vorschau den Auslöser erreicht. Zum Vergleich steht die Schwelle des Kriteriums daneben.":"Shows up below the radar as soon as the value reaches the trigger in the selected hour or the look-ahead. The criterion's threshold is shown for comparison.",
+"Erscheint unter dem Radar, sobald der Wert in der gewählten Stunde oder der Vorschau den Auslöser erreicht. Zum Vergleich steht die Schwelle des Kriteriums daneben. „Früher bei“ rückt den Auslöser vor, sobald ein weiteres Kriterium seinen Wert erreicht.":"Shows up below the radar as soon as the value reaches the trigger in the selected hour or the look-ahead. The criterion's threshold is shown for comparison. \"Sooner with\" moves the trigger forward as soon as another criterion reaches its value.",
 "Gegenstand":"Item",
 "{n} entfernen":"Remove {n}",
 "Kriterium":"Criterion",
@@ -602,28 +607,31 @@ const C=(k,ext,thr,perf,o={})=>({k,on:true,mode:"lim",ext,thr,perf,lo:null,hi:nu
 const POLC=()=>C("pollen",3,1,0,{on:false,months:Array.from({length:12},(_,m)=>m>=1&&m<=9),types:Object.keys(POL)});
 // Mitnehmen-Liste: Gegenstand erscheint, sobald der Wert des Kriteriums den Auslöser erreicht (Richtung wie beim Kriterium)
 // not = Ausschluss: in Stunden, in denen dieses Kriterium seinen Wert erreicht, wird der Gegenstand nicht empfohlen
-const G=(n,k,val,not=null)=>({id:"g"+Math.random().toString(36).slice(2,8),n,k,val,not});
+// plus = früher: je Eintrag {k,val,d} rückt der Auslöser um d näher an „perfekt“, sobald Kriterium k seinen Wert erreicht
+const G=(n,k,val,not=null,plus=[])=>({id:"g"+Math.random().toString(36).slice(2,8),n,k,val,not,plus});
+// Die Nase läuft bei Kälte, bei feuchter Luft und bei Wind schon früher; auf dem Rad kommt der Fahrtwind dazu
+const TIS=bike=>G(tx("Taschentücher"),"feel",bike?8:5,null,[{k:"hum",val:80,d:4},{k:"wind",val:bike?15:20,d:3}]);
 // Namen der Vorlagen und Gegenstände in der aktuellen Sprache; gespeicherte Profile behalten ihre Namen
 const TPL={
   fahrrad:{name:()=>tx("Fahrrad (Alltag)"),icon:"bike",crit:()=>[
     C("wind",60,24,0,{wind:defWind("rel")}),C("gusts",90,40,0),C("rain",10,2.5,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-20,-4,15),C("heat",40,32,22,{months:months(1)}),C("ice",100,30,0,{months:months(2,3)}),
     C("uv",11,5,0,{months:months(0,1),exc:{on:true,val:6}}),C("vis",0,.1,1),C("dark",2,1,0,{on:false}),C("aqi",300,150,0),POLC(),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),G(tx("Taschentücher"),"feel",5),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18}),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
+    gear:()=>[G(tx("Handschuhe"),"feel",5),G(tx("Schal"),"feel",3),G(tx("Mütze"),"feel",3),TIS(true),G(tx("Regenjacke"),"rain",1,{k:"heat",val:18}),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
   wandern:{name:()=>tx("Wandern"),icon:"hike",crit:()=>[
     C("wind",80,40,0,{wind:defWind("all")}),C("gusts",100,60,0),C("rain",8,1,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
     C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.2,1),C("dark",2,1,0),C("aqi",300,100,0),POLC(),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Taschentücher"),"feel",5),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
+    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:45}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),TIS(false),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]},
   // Wie Wandern, aber nah am Haus und auf Wegen: mehr Regen, Wind und Nebel sind in Ordnung
   spazieren:{name:()=>tx("Spazierengehen"),icon:"walk",crit:()=>[
     C("wind",90,50,0,{wind:defWind("all")}),C("gusts",110,70,0),C("rain",12,3,0),C("ptype",6,2,0,{dyn:true}),
     C("feel",-25,-8,15),C("heat",38,30,20,{months:months(1)}),C("ice",100,40,0,{months:months(2,3)}),
     C("uv",11,6,0,{months:months(0,1),exc:{on:true,val:8}}),C("vis",0,.05,.5),C("dark",2,1,0),C("aqi",300,100,0),POLC(),C("hum",100,90,50,{on:false})],
-    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:50}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),G(tx("Taschentücher"),"feel",5),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]}
+    gear:()=>[G(tx("Regenschirm"),"rain",.2,{k:"gusts",val:50}),G(tx("Mütze"),"feel",0),G(tx("Handschuhe"),"feel",2),TIS(false),G(tx("Sonnencreme"),"uv",4),G(tx("Sonnenbrille"),"uv",3),G(tx("Reflektoren"),"dark",1)]}
 };
 const uid=()=>"x"+Math.random().toString(36).slice(2,9);
-function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:8}}
+function mkProfile(t,id=uid(),name){const T=TPL[t];return {id,name:name||T.name(),icon:T.icon,loc:"gps",season:"auto",hours:{from:6,to:20,step:2},ahead:3,crit:T.crit(),gear:T.gear(),mig:9}}
 
 // ---- Gespeicherte Einstellungen ----
 // Schlüssel nie ändern: sonst sind Einstellungen und alte Sicherungen weg
@@ -660,6 +668,7 @@ function repair(o){
     if(!Array.isArray(p.gear))p.gear=p.icon==="hike"?TPL.wandern.gear():p.icon==="walk"?TPL.spazieren.gear():p.icon==="bike"?TPL.fahrrad.gear():[];
     p.gear=p.gear.filter(g=>g&&KAT[g.k]&&fin(g.val)&&typeof g.n==="string");
     for(const g of p.gear){if(!g.id)g.id=G("","feel",0).id;if(g.not&&!(KAT[g.not.k]&&fin(g.not.val)))g.not=null;if(g.not===undefined)g.not=/schirm|umbrella/i.test(g.n)?{k:"gusts",val:45}:null;
+      g.plus=(Array.isArray(g.plus)?g.plus:[]).filter(q=>q&&KAT[q.k]&&fin(q.val)&&fin(q.d));
       // Einmalig für ältere Profile: Regenjacke erst ab 1 mm/h und nicht bei Wärme; danach bleiben eigene Änderungen unangetastet
       if(!p.mig&&g.n==="Regenjacke"&&g.k==="rain"){if(g.val===.3)g.val=1;if(!g.not)g.not={k:"heat",val:18}}
       // Fahrtwind kühlt den Kopf: auf dem Rad schon ab 3 °C gefühlt
@@ -678,8 +687,10 @@ function repair(o){
       const k=p.gear.findIndex(g=>g.k==="dark");p.gear.splice(k<0?p.gear.length:k,0,G(tx("Sonnenbrille"),"uv",3))}
     // Einmalig: Taschentücher bei Kälte (die Nase läuft), hinter den anderen Kälte-Sachen
     if((p.mig||0)<8&&["bike","hike","walk"].includes(p.icon)&&!p.gear.some(g=>/taschent|tissue/i.test(g.n))){
-      const k=p.gear.findLastIndex(g=>g.k==="feel");p.gear.splice(k<0?p.gear.length:k+1,0,G(tx("Taschentücher"),"feel",5))}
-    p.mig=8;
+      const k=p.gear.findLastIndex(g=>g.k==="feel");p.gear.splice(k<0?p.gear.length:k+1,0,TIS(p.icon==="bike"))}
+    // Einmalig: Taschentücher früher bei feuchter Luft und Wind, auf dem Rad ohnehin; eigene Änderungen bleiben
+    if((p.mig||0)<9)for(const g of p.gear)if(/taschent|tissue/i.test(g.n)&&g.k==="feel"&&g.val===5&&!g.not&&!g.plus.length){const t=TIS(p.icon==="bike");g.val=t.val;g.plus=t.plus}
+    p.mig=9;
   }
   // Einmalig: Spazierengehen kommt als drittes Profil dazu; gelöscht bleibt es weg
   if((o.mig||0)<6&&!o.profiles.some(p=>p.icon==="walk"))o.profiles.push(mkProfile("spazieren"));
@@ -830,9 +841,13 @@ function gearFor(p,H,A,i,u,hour){
   // Empfohlen, wenn es mindestens eine ausgelöste Stunde ohne Ausschluss gibt; durchgestrichen, wenn alle ausgeschlossen sind.
   // Teilweise ausgeschlossen: Hinweis, ab wann (z. B. Schirm, wenn später Böen kommen)
   const hh=k=>(hour+k)%24;
+  // Auslöser der Stunde: um jedes erfüllte „früher bei“ näher an „perfekt“ (bei Fenstern unverändert)
+  const trig=(g,k)=>{const c=p.crit.find(x=>x.k===g.k);let v=g.val;
+    if(c&&c.mode!=="win")for(const q of g.plus||[])if(hit(q.k,q.val,k)!=null)v+=q.d*Math.sign(c.perf-c.thr);
+    return v};
   for(const g of p.gear){let ok=null,no=null;
     for(let k=0;k<=(p.ahead||0)&&i+k<H.time.length;k++){
-      if(hit(g.k,g.val,k)==null)continue;
+      if(hit(g.k,trig(g,k),k)==null)continue;
       const v=g.not?hit(g.not.k,g.not.val,k):null;
       if(v==null){if(ok==null)ok=k}else if(!no)no={k:g.not.k,v,h:hh(k)}}
     if(ok!=null)out.push({g,h:ok?hh(ok):null,part:no});else if(no)out.push({g,no})}
@@ -1259,12 +1274,18 @@ function viewProfile(){
 // ---- Ansicht: Schwellen ----
 function seasonChips(c,cur){return SEA.map((l,s)=>`<span class="${SEAM[s].some(m=>c.months[m])?"on":""} ${s===cur?"now":""}">${l}</span>`).join("")}
 function cmpOf(c){return KAT[c.k].labels||c.mode==="win"?tx("ab"):c.perf>c.thr?"≤":"≥"}
-function valInput(id,f,k,val,lbl=tx("Wert")){const K=KAT[k];return K.labels?`<select data-g="${f}" data-id="${id}" aria-label="${lbl}">${K.labels.map((l,i)=>i?`<option value="${i}"${i===val?" selected":""}>${l}</option>`:"").join("")}</select>`
-  :`<input class="gv" data-g="${f}" data-id="${id}" inputmode="decimal" value="${numIn(val,K.d)}" aria-label="${lbl}"><span class="gc">${esc(K.u)}</span>`}
+function valInput(id,f,k,val,lbl=tx("Wert"),j=""){const K=KAT[k];return K.labels?`<select data-g="${f}" data-id="${id}" data-j="${j}" aria-label="${lbl}">${K.labels.map((l,i)=>i?`<option value="${i}"${i===val?" selected":""}>${l}</option>`:"").join("")}</select>`
+  :`<input class="gv" data-g="${f}" data-id="${id}" data-j="${j}" inputmode="decimal" value="${numIn(val,K.d)}" aria-label="${lbl}"><span class="gc">${esc(K.u)}</span>`}
 function notRow(p,g){const n=g.not;
   return `<div><span class="gc" style="width:4.2em">${tx("nicht bei")}</span><select data-g="nk" data-id="${g.id}" aria-label="${tx("Nicht bei")}">
     <option value="">–</option>${Object.keys(KAT).map(k=>`<option value="${k}"${n&&n.k===k?" selected":""}>${esc(KAT[k].n)}</option>`).join("")}</select>
     ${n?`<span class="gc">${cmpOf(p.crit.find(x=>x.k===n.k))}</span>${valInput(g.id,"nv",n.k,n.val)}`:""}</div>`}
+// „früher bei“: je Eintrag eine Zeile für die Bedingung und eine für die Verschiebung; die leere letzte Zeile fügt einen hinzu
+function plusRows(p,g){const K=KAT[g.k];
+  return [...g.plus,null].map((q,j)=>`<div><span class="gc" style="min-width:4.2em;white-space:nowrap">${tx("früher bei")}</span><select data-g="pk" data-id="${g.id}" data-j="${j}" aria-label="${tx("Früher bei")}">
+    <option value="">–</option>${Object.keys(KAT).map(k=>`<option value="${k}"${q&&q.k===k?" selected":""}>${esc(KAT[k].n)}</option>`).join("")}</select>
+    ${q?`<span class="gc">${cmpOf(p.crit.find(x=>x.k===q.k))}</span>${valInput(g.id,"pv",q.k,q.val,undefined,j)}`:""}</div>`+
+    (q?`<div><span class="gc" style="width:4.2em"></span><span class="gc">${tx("Auslöser um")}</span><input class="gv" data-g="pd" data-id="${g.id}" data-j="${j}" inputmode="decimal" value="${numIn(q.d,K.d)}" aria-label="${tx("Verschiebung")}"><span class="gc">${esc(tx("{u} früher",{u:K.u}).trim())}</span></div>`:"")).join("")}
 function viewSchwellen(){
   const p=prof(),lat=W&&W.key===locKey(p)?W.loc.lat:(S.places.find(x=>x.id===p.loc)||S.gps||FALLBACK).lat;
   const m=effMonth(p,new Date(),lat),cs=seasonOf(m);
@@ -1287,13 +1308,13 @@ function viewSchwellen(){
   <div class="card" style="padding:6px 16px 12px">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0 4px"><span class="ct">${tx("Liste im Radar zeigen")}</span>
     <button class="tg" data-act="gear-on" aria-pressed="${!p.gearOff}" aria-label="${tx("Liste im Radar zeigen")}"></button></div>
-  ${p.gearOff?"":`<p class="cd" style="font-size:13px;margin:4px 0 4px">${tx("Erscheint unter dem Radar, sobald der Wert in der gewählten Stunde oder der Vorschau den Auslöser erreicht. Zum Vergleich steht die Schwelle des Kriteriums daneben.")}</p>
+  ${p.gearOff?"":`<p class="cd" style="font-size:13px;margin:4px 0 4px">${tx("Erscheint unter dem Radar, sobald der Wert in der gewählten Stunde oder der Vorschau den Auslöser erreicht. Zum Vergleich steht die Schwelle des Kriteriums daneben. „Früher bei“ rückt den Auslöser vor, sobald ein weiteres Kriterium seinen Wert erreicht.")}</p>
   ${p.gear.map(g=>{const c=p.crit.find(x=>x.k===g.k);
     return `<div class="grow"><div><input data-g="n" data-id="${g.id}" value="${esc(g.n)}" aria-label="${tx("Gegenstand")}" style="font-weight:600">
       <button data-act="g-del" data-id="${g.id}" aria-label="${esc(tx("{n} entfernen",{n:g.n}))}">×</button></div><div>
       <select data-g="k" data-id="${g.id}" aria-label="${tx("Kriterium")}">${Object.keys(KAT).map(k=>`<option value="${k}"${k===g.k?" selected":""}>${esc(KAT[k].n)}</option>`).join("")}</select>
       <span class="gc">${cmpOf(c)}</span>${valInput(g.id,"val",g.k,g.val,tx("Auslöser"))}</div>
-      ${notRow(p,g)}
+      ${notRow(p,g)}${plusRows(p,g)}
       <small>${tx("Schwelle")} ${esc(thrText(c))}${c.on?"":" · "+tx("Kriterium aus, zählt trotzdem")}</small></div>`}).join("")}
   <button class="dash" data-act="g-add">${tx("+ Gegenstand")}</button>`}</div>
   <div class="lbl">${tx("Kriterien")}</div>
@@ -1546,6 +1567,8 @@ document.addEventListener("change",async e=>{
     if(t.dataset.g==="n"){if(t.value.trim())g.n=t.value.trim()}
     else if(t.dataset.g==="nk"){if(!t.value)g.not=null;else{const c=p.crit.find(x=>x.k===t.value);g.not={k:t.value,val:KAT[t.value].labels?3:c.mode==="win"?c.lo:c.thr}}}
     else if(t.dataset.g==="nv"){const v=parseNum(t.value);if(Number.isFinite(v)&&g.not)g.not.val=v}
+    else if(t.dataset.g==="pk"){const j=+t.dataset.j;if(!t.value)g.plus.splice(j,1);else{const c=p.crit.find(x=>x.k===t.value);g.plus[j]={k:t.value,val:KAT[t.value].labels?3:c.mode==="win"?c.lo:c.thr,d:g.plus[j]?g.plus[j].d:3}}}
+    else if(t.dataset.g==="pv"||t.dataset.g==="pd"){const v=parseNum(t.value),q=g.plus[+t.dataset.j];if(Number.isFinite(v)&&q)q[t.dataset.g==="pv"?"val":"d"]=v}
     else if(t.dataset.g==="k"){g.k=t.value;const c=p.crit.find(x=>x.k===g.k);g.val=KAT[g.k].labels?3:c.mode==="win"?c.lo:c.thr}
     else{const v=parseNum(t.value);if(Number.isFinite(v))g.val=v}
     save();render();return}

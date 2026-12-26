@@ -466,22 +466,73 @@ test.describe("Pollen", () => {
   });
 });
 
-test("adds tissues in the cold to older profiles", async ({ page }) => {
-  await open(page, "", { over: () => ({ apparent_temperature: 4 }) });
-  await expect(page.locator(".gear .gi")).toHaveText(["Handschuhe", "Taschentücher"]);
-  await page.evaluate(() => {
-    const S = JSON.parse(localStorage.getItem("nice2bike-v1"));
-    for (const p of S.profiles) { p.mig = 7; p.gear = p.gear.filter(g => g.n !== "Taschentücher"); }
-    localStorage.setItem("nice2bike-v1", JSON.stringify(S));
+test.describe("Tissues", () => {
+  const tissues = page => page.locator(".gear .gi", { hasText: "Taschentücher" });
+  const at = (page, o) => open(page, "", { over: () => ({ relative_humidity_2m: 70, wind_speed_10m: 10, ...o }) });
+
+  test("bike: from 8 °C felt, sooner in humid air and wind", async ({ page }) => {
+    await at(page, { apparent_temperature: 8 });
+    await expect(page.locator(".gear .gi")).toHaveText(["Taschentücher"]);
+    await at(page, { apparent_temperature: 11 });
+    await expect(page.locator(".slot").first()).toBeVisible();
+    await expect(tissues(page)).toHaveCount(0);
+    await at(page, { apparent_temperature: 11, relative_humidity_2m: 85 });  // feucht: ab 12 °C
+    await expect(tissues(page)).toHaveCount(1);
+    await at(page, { apparent_temperature: 14, relative_humidity_2m: 85 });
+    await expect(page.locator(".slot").first()).toBeVisible();
+    await expect(tissues(page)).toHaveCount(0);
+    await at(page, { apparent_temperature: 14, relative_humidity_2m: 85, wind_speed_10m: 20 });  // feucht und Wind: ab 15 °C
+    await expect(tissues(page)).toHaveCount(1);
   });
-  await page.reload();
-  const S = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")));
-  expect(S.profiles[0].gear.map(g => g.n)).toEqual(["Handschuhe", "Schal", "Mütze", "Taschentücher", "Regenjacke", "Sonnenbrille", "Reflektoren"]);
-  for (const p of S.profiles) expect(p.gear.filter(g => g.n === "Taschentücher").map(g => [g.k, g.val])).toEqual([["feel", 5]]);
+
+  test("walking: later than on the bike", async ({ page }) => {
+    await at(page, { apparent_temperature: 7 });
+    await page.locator('nav a[data-tab="profile"]').click();
+    await page.locator(".pcard", { hasText: "Spazierengehen" }).click();
+    await expect(page.locator(".slot").first()).toBeVisible();
+    await expect(tissues(page)).toHaveCount(0);
+    await at(page, { apparent_temperature: 7, relative_humidity_2m: 85 });  // feucht: ab 9 °C
+    await expect(tissues(page)).toHaveCount(1);
+  });
+
+  test("older profiles get them once, with the new triggers", async ({ page }) => {
+    const reloadWith = async fn => { await page.evaluate(fn); await page.reload();
+      return (await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")))).profiles; };
+    const check = ps => { for (const p of ps) expect(p.gear.filter(g => g.n === "Taschentücher").map(g => [g.k, g.val, g.plus]))
+      .toEqual([["feel", p.icon === "bike" ? 8 : 5, [{ k: "hum", val: 80, d: 4 }, { k: "wind", val: p.icon === "bike" ? 15 : 20, d: 3 }]]]); };
+    await open(page);
+    // Stand 7: noch keine Taschentücher
+    let ps = await reloadWith(() => { const S = JSON.parse(localStorage.getItem("nice2bike-v1"));
+      for (const p of S.profiles) { p.mig = 7; p.gear = p.gear.filter(g => g.n !== "Taschentücher"); }
+      localStorage.setItem("nice2bike-v1", JSON.stringify(S)); });
+    expect(ps[0].gear.map(g => g.n)).toEqual(["Handschuhe", "Schal", "Mütze", "Taschentücher", "Regenjacke", "Sonnenbrille", "Reflektoren"]);
+    check(ps);
+    // Stand 8: Taschentücher fest ab 5 °C
+    ps = await reloadWith(() => { const S = JSON.parse(localStorage.getItem("nice2bike-v1"));
+      for (const p of S.profiles) { p.mig = 8; for (const g of p.gear) if (g.n === "Taschentücher") { g.val = 5; delete g.plus; } }
+      localStorage.setItem("nice2bike-v1", JSON.stringify(S)); });
+    check(ps);
+  });
+
+  test("sooner-with rules can be edited", async ({ page }) => {
+    await open(page, "#schwellen");
+    const row = page.locator(".grow").first();  // Handschuhe ab 5 °C gefühlt
+    await row.locator('select[data-g="pk"]').selectOption("hum");
+    await row.locator('input[data-g="pv"]').fill("85");
+    await row.locator('input[data-g="pv"]').blur();
+    await row.locator('input[data-g="pd"]').fill("2");
+    await row.locator('input[data-g="pd"]').blur();
+    await expect(row.locator('select[data-g="pk"]')).toHaveCount(2);
+    const g = await page.evaluate(() => JSON.parse(localStorage.getItem("nice2bike-v1")).profiles[0].gear[0]);
+    expect(g.plus).toEqual([{ k: "hum", val: 85, d: 2 }]);
+    await row.locator('select[data-g="pk"]').first().selectOption("");
+    await expect(row.locator('select[data-g="pk"]')).toHaveCount(1);
+  });
 });
 
 test.describe("Forecast confidence", () => {
-  const op = (page, d, h) => page.locator(`.wc[data-d="${d}"][data-h="${h}"]`).evaluate(el => +getComputedStyle(el).opacity);
+  // Aus dem style-Attribut: das gilt auch, wenn die Ansicht währenddessen neu gezeichnet wird
+  const op = (page, d, h) => page.locator(`.wc[data-d="${d}"][data-h="${h}"]`).evaluate(el => +(el.style.opacity || 1));
 
   test("fades hours on which the ensemble runs disagree", async ({ page }) => {
     // Tag 16: 3 von 10 Läufen mit Regen über der Schwelle; Tag 20: die Hälfte; sonst einig
